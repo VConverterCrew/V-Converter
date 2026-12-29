@@ -66,7 +66,7 @@ object Dialogs {
 
     fun pickTarget(zip: Boolean, title: String, suggested: String, folderTitle: String, onPick: (File) -> Unit) {
         val name = suggested.replace('/', '_')
-        val target = if (zip) File(exports, name) else File(File(exports, Platform.randomId()), name.removeSuffix(".zip"))
+        val target = if (zip) File(exports, name) else File(File(exports, Platform.randomId()), name.removeSuffix(".zip").removeSuffix(".fnfmod"))
         target.deleteRecursively()
         if (!zip) target.mkdirs()
         onPick(target)

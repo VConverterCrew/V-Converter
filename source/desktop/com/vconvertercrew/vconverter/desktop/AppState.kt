@@ -145,7 +145,7 @@ class AppState(private val scope: CoroutineScope) {
         val loaded = state.mod ?: return
         if (state.busy) return
         val target = if (zip) {
-            Dialogs.saveFile("Save the converted mod", "${state.folderName}-${state.suffix}.zip") ?: return
+            Dialogs.saveFile("Save the converted mod", com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.modFileName("${state.folderName}-${state.suffix}.zip", state.direction.to.key == "vslice")) ?: return
         } else {
             val parent = Dialogs.chooseFolder("Choose the ${state.direction.to.title} mods folder") ?: return
             File(parent, state.folderName)

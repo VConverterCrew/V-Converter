@@ -156,7 +156,25 @@ object AppSettings {
         runCatching { prefs?.put(key, value) }
     }
 
+    fun resetAll() {
+        updateFpsCounter(true)
+        updateUiSounds(true)
+        updateMenuMusic(true)
+        updateMusicVolume(0.5f)
+        updateVSlicePreview(false)
+        updateOptimizeSprites(false)
+        updateDiscordStatus(true)
+        updateFunkinPath("")
+        updatePsychPath("")
+        updateLuaSlicePath("")
+        updateServerUrl("")
+        updateErrorReports(false)
+        com.vconvertercrew.vconverter.views.overlay.FpsDisplay.reset(::saveString)
+        com.vconvertercrew.vconverter.views.overlay.TouchOptions.reset(com.vconvertercrew.vtouch.VTouchMode.OFF, ::saveString)
+    }
+
     fun applyOnline() {
+        com.vconvertercrew.vconverter.views.overlay.MenuInput.touch = false
         com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.enabled = vslicePreview
         com.vconvertercrew.vconverter.convert.mod.SpriteOptimizer.enabled = optimizeSprites
         val os = System.getProperty("os.name").lowercase()
@@ -311,7 +329,7 @@ fun OptionsOverlay() {
             AppSettings.updateMusicVolume(next / 10f)
         },
         MenuOption.Toggle("Discord Status", "Shows what you are doing in V-Converter on your Discord profile (needs the Discord app open).", { AppSettings.discordStatus }, AppSettings::updateDiscordStatus),
-        MenuOption.Toggle("V-Slice Preview", "V-Slice output uses the Public PlayTest layout (gameplay/songs, gameplay/characters, gameplay/stages, ui/story-mode). Off keeps the 0.7 layout.", { AppSettings.vslicePreview }, AppSettings::updateVSlicePreview),
+        MenuOption.Toggle(com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.OPTION, com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.DESCRIPTION, { AppSettings.vslicePreview }, AppSettings::updateVSlicePreview),
         MenuOption.Toggle(com.vconvertercrew.vconverter.convert.mod.SpriteOptimizer.LABEL, com.vconvertercrew.vconverter.convert.mod.SpriteOptimizer.DESCRIPTION, { AppSettings.optimizeSprites }, AppSettings::updateOptimizeSprites),
         *com.vconvertercrew.vconverter.launcher.LaunchGame.entries.map { game ->
             MenuOption.Action("${game.title} Game", "Picks the ${game.title} folder that ${game.testLabel} installs mods into and opens. Now: ${AppSettings.gamePath(game).ifEmpty { "found automatically" }}.") {
@@ -327,10 +345,11 @@ fun OptionsOverlay() {
         MenuOption.Submenu("Preferences", "FPS counter, sounds, music, Discord status, the V-Slice layout, the online server and error reports.") { preferences },
         com.vconvertercrew.vconverter.views.overlay.TouchOptions.submenu(AppSettings::saveString),
         discordOption { links.openUri(it) },
-        com.vconvertercrew.vconverter.views.overlay.Credits.submenu { links.openUri(it) }
+        com.vconvertercrew.vconverter.views.overlay.Credits.submenu { links.openUri(it) },
+        com.vconvertercrew.vconverter.views.overlay.saveDataOption(AppSettings::resetAll)
     )
     FunkinOptionsMenu(
-        "Options", options, art, onClose = { OptionsMenu.open = false },
+        "Options", options, art, onClose = { OptionsMenu.open = false }, plain = true,
         overlay = { DiscordBadge(Modifier.align(Alignment.TopEnd).padding(16.dp)) }
     )
 }

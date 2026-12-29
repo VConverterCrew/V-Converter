@@ -9,6 +9,7 @@ object TouchOptions {
     const val GESTURES = "editorGestures"
     const val SWIPE = "swipeBack"
     const val FLICK = "touchFlick"
+    private const val DEFAULT_OPACITY = 0.35f
 
     fun load(fallbackMode: VTouchMode = VTouchMode.HITBOX, get: (String) -> String?) {
         VTouch.mode = get(MODE)?.takeIf { it.isNotBlank() }?.let { VTouchMode.parse(it) } ?: fallbackMode
@@ -18,8 +19,19 @@ object TouchOptions {
         get(FLICK)?.toBooleanStrictOrNull()?.let { VTouch.flick = it }
     }
 
+    fun reset(fallbackMode: VTouchMode = VTouchMode.HITBOX, save: (String, String) -> Unit) {
+        VTouch.mode = fallbackMode
+        VTouch.opacity = DEFAULT_OPACITY
+        VTouch.editorGestures = true
+        VTouch.swipeBack = true
+        VTouch.flick = true
+        save(MODE, fallbackMode.name)
+        save(OPACITY, DEFAULT_OPACITY.toString())
+        listOf(GESTURES, SWIPE, FLICK).forEach { save(it, "true") }
+    }
+
     fun submenu(save: (String, String) -> Unit): MenuOption.Submenu = MenuOption.Submenu(
-        "Touch Controls",
+        "Controls",
         "PlayTest hitbox or virtual pad, pinch and two-finger gestures in the editors, and swiping right to go back in the menus."
     ) {
         listOf(

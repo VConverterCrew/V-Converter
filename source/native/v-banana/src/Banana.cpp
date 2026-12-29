@@ -280,13 +280,13 @@ Detection detect(const std::vector<Signal>& signals) {
 
 std::string extension(const std::string& name) {
     std::string low = lower(name);
-    static const char* exts[] = {".tar.gz", ".zip", ".rar", ".7z", ".tar", ".gz", ".exe", ".apk", ".ipa", ".dmg", ".app", ".msi", ".txt", ".md", ".png", ".jpg", nullptr};
+    static const char* exts[] = {".tar.gz", ".zip", ".rar", ".7z", ".fnfmod", ".tar", ".gz", ".exe", ".apk", ".ipa", ".dmg", ".app", ".msi", ".txt", ".md", ".png", ".jpg", nullptr};
     for (const char** e = exts; *e; e++) if (endsWith(low, *e)) return *e;
     size_t dot = low.rfind('.');
     return dot == std::string::npos ? "" : low.substr(dot);
 }
 
-bool archiveExt(const std::string& ext) { return ext == ".zip" || ext == ".rar" || ext == ".7z" || ext == ".tar" || ext == ".tar.gz" || ext == ".gz"; }
+bool archiveExt(const std::string& ext) { return ext == ".zip" || ext == ".rar" || ext == ".7z" || ext == ".fnfmod" || ext == ".tar" || ext == ".tar.gz" || ext == ".gz"; }
 
 bool hasWord(const std::string& text, std::initializer_list<const char*> words) {
     for (const char* w : words) if (countWord(text, w) > 0) return true;

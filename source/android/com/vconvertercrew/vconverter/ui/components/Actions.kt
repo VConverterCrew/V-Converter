@@ -49,11 +49,11 @@ import com.vconvertercrew.vconverter.ui.theme.Funkin
 @Composable
 fun rememberDownloader(viewModel: BaseConverterViewModel): () -> Unit {
     val current by rememberUpdatedState(viewModel)
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Downloads.MIME)) { uri ->
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Downloads.mime(viewModel.saveName()))) { uri ->
         if (uri != null) current.download(uri)
     }
     return {
-        if (Downloads.needsPicker) picker.launch(current.downloadName()) else current.download(null)
+        if (Downloads.needsPicker) picker.launch(current.saveName()) else current.download(null)
     }
 }
 

@@ -5,6 +5,7 @@ import com.vconvertercrew.vconverter.convert.mod.ModFiles
 import com.vconvertercrew.vconverter.convert.mod.readText
 import com.vconvertercrew.vconverter.tools.playtest.MemoryModWriter
 import com.vconvertercrew.vconverter.engines.vslice.VSlicePreview
+import com.vconvertercrew.vconverter.engines.vslice.VSlicePreviewScripts
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -172,5 +173,117 @@ class VSlicePreviewTest {
         assertTrue("_merge/data/songs/thorns/thorns-metadata.json" in paths)
         assertEquals("characters/dad/daddy-dearest", JSONObject(view.readText("data/characters/dad.json")).getString("assetPath"))
         assertEquals("dialogue/speakers/pico-pixel-pissed/portrait-pico-pissed", JSONObject(view.readText("data/dialogue/speakers/pico-pixel-pissed.json")).getString("assetPath"))
+    }
+
+    private fun convertedToPreview(write: (com.vconvertercrew.vconverter.convert.mod.ModWriter) -> Unit): Map<String, ByteArray> {
+        val memory = MemoryModWriter()
+        VSlicePreview.enabled = true
+        try {
+            VSlicePreview.write(memory, true) { write(it) }
+        } finally {
+            VSlicePreview.enabled = false
+        }
+        return memory.files
+    }
+
+    @Test
+    fun previewFiveMetadataAndCharactersAreUpgraded() {
+        val out = convertedToPreview { writer ->
+            writer.writeText("data/songs/tune/tune-metadata.json", """{"version":"2.2.4","songName":"Tune"}""")
+            writer.writeText("data/songs/tune/tune-metadata-erect.json", """{"version":"2.2.4","songName":"Tune Erect"}""")
+            writer.writeText("data/songs/tune/tune-chart.json", """{"version":"2.0.0","notes":{}}""")
+            writer.writeText("data/characters/atlas.json", """{"version":"1.0.2","renderType":"animateatlas","assetPath":"characters/atlas","applyStageMatrix":true,"animations":[]}""")
+            writer.writeText("data/characters/sheet.json", """{"version":"1.0.2","renderType":"sparrow","assetPath":"characters/sheet","applyStageMatrix":false,"animations":[]}""")
+        }
+        fun json(path: String) = JSONObject(out.getValue(path).decodeToString())
+        assertEquals("2.2.9", json("gameplay/songs/tune/tune-metadata.json").getString("version"))
+        assertEquals("2.2.9", json("gameplay/songs/tune/tune-metadata-erect.json").getString("version"))
+        assertEquals("2.0.0", json("gameplay/songs/tune/tune-chart.json").getString("version"))
+        val atlas = json("gameplay/characters/atlas/atlas.json")
+        assertFalse(atlas.has("applyStageMatrix"))
+        assertEquals(true, atlas.getJSONObject("atlasSettings").getBoolean("applyStageMatrix"))
+        val sheet = json("gameplay/characters/sheet/sheet.json")
+        assertFalse(sheet.has("applyStageMatrix"))
+        assertFalse(sheet.has("atlasSettings"))
+    }
+
+    @Test
+    fun previewFiveDialogueCallbacksGoBothWays() {
+        val script = """
+            package dialogue;
+            import funkin.modding.events.DialogueScriptEvent;
+            class RosesTalk extends Conversation {
+              public function new() { super('roses'); }
+              override function onDialogueStart(event:DialogueScriptEvent):Void { super.onDialogueStart(event); }
+              override function onDialogueLine(event:DialogueScriptEvent):Void {}
+              override function onDialogueEnd(event) { super.onDialogueEnd(event); }
+            }
+        """.trimIndent()
+        val upgraded = VSlicePreviewScripts.toPreview(script)
+        assertTrue(upgraded.text.contains("function onCutsceneStart(event:CutsceneScriptEvent):Void { super.onCutsceneStart(event); }"))
+        assertTrue(upgraded.text.contains("function onCutsceneEnd(event) { super.onCutsceneEnd(event); }"))
+        assertTrue(upgraded.text.contains("function onDialogueLine(event:DialogueScriptEvent)"))
+        assertTrue(upgraded.text.startsWith("package dialogue;\nimport funkin.modding.events.CutsceneScriptEvent;\n"))
+        val back = VSlicePreviewScripts.toStable(upgraded.text)
+        assertTrue(back.contains("function onDialogueStart(event:DialogueScriptEvent):Void { super.onDialogueStart(event); }"))
+        assertFalse(back.contains("onCutscene"))
+        val module = "class Log extends Module { function onDialogueStart(event) {} }"
+        assertEquals(module, VSlicePreviewScripts.toPreview(module).text)
+    }
+
+    @Test
+    fun previewFiveBlockedApisAreReported() {
+        val upgraded = VSlicePreviewScripts.toPreview("import flixel.FlxG;\nclass Links extends Module { function open() { FlxG.openURL('https://x.y'); var s = new FlxSave(); /* openfl.net.X */ } }")
+        assertTrue(upgraded.text.contains("WindowUtil.openURL('https://x.y')"))
+        assertTrue(upgraded.text.contains("import funkin.util.WindowUtil;"))
+        assertEquals(1, upgraded.blocked.size)
+        assertTrue(upgraded.blocked.first().startsWith("FlxSave"))
+    }
+
+    @Test
+    fun previewFiveAssetFilesOpenAsAMod() {
+        val character = VSlicePreview.asStable(MemoryFiles(mapOf(
+            "hero.json" to """{"version":"1.0.2","name":"Hero","assetPath":"HERO","animations":[{"name":"idle","prefix":"idle","assetPath":"extra/HERO2"}]}""",
+            "HERO.png" to "", "HERO.xml" to "<TextureAtlas/>", "extra/HERO2.png" to "", "extra/HERO2.xml" to "<TextureAtlas/>"
+        ).mapValues { it.value.encodeToByteArray() }))
+        assertTrue("data/characters/hero.json" in character.paths)
+        assertTrue("images/characters/hero/HERO.png" in character.paths)
+        val json = JSONObject(character.readText("data/characters/hero.json"))
+        assertEquals("characters/hero/HERO", json.getString("assetPath"))
+        assertEquals("characters/hero/extra/HERO2", json.getJSONArray("animations").getJSONObject(0).getString("assetPath"))
+        assertEquals("idle", json.getJSONArray("animations").getJSONObject(0).getString("name"))
+        val stage = VSlicePreview.asStable(MemoryFiles(mapOf(
+            "club.json" to """{"version":"1.0.2","name":"Club","props":[{"name":"back","assetPath":"back"},{"name":"tint","assetPath":"#FF0000"}],"characters":{}}""",
+            "back.png" to ""
+        ).mapValues { it.value.encodeToByteArray() }))
+        val props = JSONObject(stage.readText("data/stages/club.json")).getJSONArray("props")
+        assertEquals("stages/club/back", props.getJSONObject(0).getString("assetPath"))
+        assertEquals("back", props.getJSONObject(0).getString("name"))
+        assertEquals("#FF0000", props.getJSONObject(1).getString("assetPath"))
+    }
+
+    @Test
+    fun relativeAssetPathsAreResolvedInMods() {
+        val view = VSlicePreview.asStable(MemoryFiles(mapOf(
+            "gameplay/characters/hero/hero.json" to """{"assetPath":"../shared-art/HERO"}""",
+            "gameplay/characters/shared-art/HERO.png" to "",
+            "gameplay/stages/club/club.json" to """{"props":[{"name":"wall","assetPath":"wall"}]}""",
+            "gameplay/stages/club/wall.png" to ""
+        ).mapValues { it.value.encodeToByteArray() }))
+        assertEquals("characters/shared-art/HERO", JSONObject(view.readText("data/characters/hero.json")).getString("assetPath"))
+        assertEquals("stages/club/wall", JSONObject(view.readText("data/stages/club.json")).getJSONArray("props").getJSONObject(0).getString("assetPath"))
+    }
+
+    @Test
+    fun previewModsAreSavedAsFnfmod() {
+        assertEquals("Tune-vslice.zip", VSlicePreview.modFileName("Tune-vslice.zip", true))
+        VSlicePreview.enabled = true
+        try {
+            assertEquals("Tune-vslice.fnfmod", VSlicePreview.modFileName("Tune-vslice.zip", true))
+            assertEquals("Tune-psych.zip", VSlicePreview.modFileName("Tune-psych.zip", false))
+        } finally {
+            VSlicePreview.enabled = false
+        }
+        listOf("fnfmod", "fnfchar", "fnfs").forEach { assertEquals(com.vconvertercrew.vconverter.convert.mod.ArchiveKind.ZIP, com.vconvertercrew.vconverter.convert.mod.ArchiveKind.fromName("a.$it")) }
     }
 }

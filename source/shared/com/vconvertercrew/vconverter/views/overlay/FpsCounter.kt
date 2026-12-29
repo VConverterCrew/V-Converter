@@ -76,6 +76,17 @@ object FpsDisplay {
         get(BACKGROUND)?.toBooleanStrictOrNull()?.let { background = it }
     }
 
+    fun reset(save: (String, String) -> Unit) {
+        mode = FpsMode.SIMPLE
+        corner = FpsCorner.TOP_LEFT
+        colors = true
+        background = false
+        save(MODE, mode.name)
+        save(CORNER, corner.name)
+        save(COLORS, "true")
+        save(BACKGROUND, "false")
+    }
+
     private fun <T : Enum<T>> List<T>.step(current: T, by: Int): T = this[((indexOf(current) + by) % size + size) % size]
 
     fun submenu(save: (String, String) -> Unit, onEnabled: (Boolean) -> Unit = {}): MenuOption.Submenu = MenuOption.Submenu(

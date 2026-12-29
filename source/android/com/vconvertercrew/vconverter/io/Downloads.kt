@@ -18,6 +18,8 @@ object Downloads {
     const val FOLDER = "V-Converter"
     const val MIME = "application/zip"
 
+    fun mime(name: String): String = if (name.endsWith(".zip", ignoreCase = true)) MIME else "application/octet-stream"
+
     val needsPicker: Boolean get() = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
 
     fun write(context: Context, fileName: String, picked: Uri?, block: (OutputStream) -> Int): DownloadedFile {
@@ -34,7 +36,7 @@ object Downloads {
         val resolver = context.contentResolver
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-            put(MediaStore.MediaColumns.MIME_TYPE, MIME)
+            put(MediaStore.MediaColumns.MIME_TYPE, mime(fileName))
             put(MediaStore.MediaColumns.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/$FOLDER")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
@@ -56,7 +58,7 @@ object Downloads {
 
     fun share(context: Context, file: DownloadedFile) {
         val send = Intent(Intent.ACTION_SEND).apply {
-            type = MIME
+            type = mime(file.name)
             putExtra(Intent.EXTRA_STREAM, file.uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }

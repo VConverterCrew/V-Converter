@@ -193,8 +193,8 @@ fun discordOption(open: (String) -> Unit): MenuOption {
         else -> DiscordAccount.status.ifBlank { "Log in with Discord to show your name and avatar in V-Converter and in your Discord status. The Online Server does the login." }
     }
     return when {
-        DiscordAccount.busy -> MenuOption.Action("Waiting For Discord", hint) { DiscordAccount.login(open) }
+        DiscordAccount.busy -> MenuOption.Action("Waiting For Discord", hint, instant = true) { DiscordAccount.login(open) }
         profile != null -> MenuOption.Action("Logout Of Discord", hint) { DiscordAccount.logout() }
-        else -> MenuOption.Action("Login To Discord", hint) { DiscordAccount.login(open) }
+        else -> MenuOption.Action("Login To Discord", hint, instant = true) { DiscordAccount.login(open) }
     }
 }

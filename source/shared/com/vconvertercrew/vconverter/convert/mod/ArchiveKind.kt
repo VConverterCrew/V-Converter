@@ -6,7 +6,7 @@ enum class ArchiveKind(val label: String) {
     SEVEN_ZIP("7z");
 
     companion object {
-        private val extensions = mapOf("zip" to ZIP, "rar" to RAR, "7z" to SEVEN_ZIP, "fnfc" to ZIP)
+        private val extensions = mapOf("zip" to ZIP, "rar" to RAR, "7z" to SEVEN_ZIP, "fnfc" to ZIP, "fnfmod" to ZIP, "fnfchar" to ZIP, "fnfs" to ZIP)
 
         fun detect(header: ByteArray): ArchiveKind? = when {
             header.startsWith(0x50, 0x4B, 0x03, 0x04) || header.startsWith(0x50, 0x4B, 0x05, 0x06) -> ZIP

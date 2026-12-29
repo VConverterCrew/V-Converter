@@ -137,7 +137,7 @@ fun FunkinModScreen(state: AppState) {
         statusError = mod.status is Status.Error,
         report = mod.report,
         onOpenFolder = { Dialogs.chooseFolder("Open a ${state.direction.from.title} mod folder") { state.openMod(it) } },
-        onOpenArchive = { Dialogs.openFile("Open a mod archive", setOf("zip", "rar", "7z")) { state.openMod(it) } },
+        onOpenArchive = { Dialogs.openFile("Open a mod archive", com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.archives) { state.openMod(it) } },
         onClear = { mod.clear() },
         onInstall = { state.convertMod(zip = false) },
         onSaveZip = { state.convertMod(zip = true) },

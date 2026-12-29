@@ -98,9 +98,11 @@ abstract class BaseConverterViewModel(application: Application) : AndroidViewMod
         result.files.forEach { it.writeTo(writer) }
     }
 
+    fun saveName(): String = VSlicePreview.modFileName(downloadName(), wholeMod && vsliceOutput)
+
     fun download(picked: Uri?) {
         if (!canDownload) return
-        val name = downloadName()
+        val name = saveName()
         runTask {
             try {
                 download = null

@@ -166,7 +166,9 @@ object HxcToPsych {
             "onNoteHit", "onNoteMiss", "onNoteGhostMiss", "onNoteIncoming", "onSongEvent", "onPause", "onResume", "onGameOver", "onDestroy",
             "handleEvent", "getTitle", "getEventSchema", "new", "onScriptEvent", "onCountdownEnd", "onSongLoaded", "onSongRetry", "onNoteHoldDrop",
             "onStateChangeBegin", "onStateChangeEnd", "onSubStateOpenBegin", "onSubStateOpenEnd", "onSubStateCloseBegin", "onSubStateCloseEnd",
-            "onFocusLost", "onFocusGained", "onAdd", "onDialogueStart", "onDialogueLine", "onDialogueEnd", "onDialogueSkip", "onDialogueCompleteLine"
+            "onFocusLost", "onFocusGained", "onAdd", "onDialogueStart", "onDialogueLine", "onDialogueEnd", "onDialogueSkip", "onDialogueCompleteLine",
+            "onDialogueTyping", "onDialogueTypingComplete",
+            "onCutsceneStart", "onCutsceneNext", "onCutscenePause", "onCutsceneResume", "onCutsceneSkip", "onCutsceneRestart", "onCutsceneEnd", "onCutsceneQueueStart", "onCutsceneQueueCycled", "onCutsceneQueueEnd"
         )
         val emitted = LinkedHashMap<String, Pair<String, MutableList<String>>>()
         fun put(name: String, params: String, body: String, first: Boolean = false) {

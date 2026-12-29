@@ -309,7 +309,7 @@ private fun ModScreen(state: AppState) {
         SectionTitle("${state.direction.from.title} mod", accent)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Primary("Open mod folder…", accent, !busy) { Dialogs.chooseFolder("Open a ${state.direction.from.title} mod folder")?.let { state.openMod(it) } }
-            Secondary("Open archive…", !busy) { Dialogs.openFile("Open a mod archive", setOf("zip", "rar", "7z"))?.let { state.openMod(it) } }
+            Secondary("Open archive…", !busy) { Dialogs.openFile("Open a mod archive", com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.archives)?.let { state.openMod(it) } }
             if (mod.mod != null) TextButton(onClick = UiSound.wrap { mod.clear() }, enabled = !busy) { Text("Clear", color = Palette.Muted) }
         }
         val loaded = mod.mod

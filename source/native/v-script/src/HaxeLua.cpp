@@ -47,7 +47,9 @@ const std::set<std::string> kVSliceCallbacks = {"onCreate", "onUpdate", "onBeatH
     "onResume", "onGameOver", "onDestroy", "handleEvent", "getTitle", "getEventSchema", "new", "onScriptEvent", "onSongLoaded", "onSongRetry",
     "onNoteHoldDrop", "onStateChangeBegin", "onStateChangeEnd", "onSubStateOpenBegin", "onSubStateOpenEnd", "onSubStateCloseBegin",
     "onSubStateCloseEnd", "onFocusLost", "onFocusGained", "onAdd", "onDialogueStart", "onDialogueLine", "onDialogueEnd", "onDialogueSkip",
-    "onDialogueCompleteLine", "buildStage", "fetchAssetPaths", "onAnimationFinished", "onAnimationFrame", "onNoteHoldRelease"};
+    "onDialogueCompleteLine", "onDialogueTyping", "onDialogueTypingComplete",
+    "onCutsceneStart", "onCutsceneNext", "onCutscenePause", "onCutsceneResume", "onCutsceneSkip", "onCutsceneRestart", "onCutsceneEnd", "onCutsceneQueueStart", "onCutsceneQueueCycled", "onCutsceneQueueEnd",
+    "buildStage", "fetchAssetPaths", "onAnimationFinished", "onAnimationFrame", "onNoteHoldRelease"};
 
 std::string luaStr(const std::string& text) {
     std::string out = "'";

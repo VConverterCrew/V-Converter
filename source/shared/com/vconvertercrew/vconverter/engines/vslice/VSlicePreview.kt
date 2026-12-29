@@ -11,7 +11,14 @@ import com.vconvertercrew.vconverter.platform.InputStream
 
 object VSlicePreview {
     const val LABEL = "Preview (Public PlayTest)"
+    const val PREVIEW = 5
     const val API_VERSION = "0.8.7"
+    const val METADATA_VERSION = "2.2.9"
+    const val MOD_EXTENSION = "fnfmod"
+    const val OPTION = "V-Slice Preview"
+    const val DESCRIPTION = "V-Slice output targets Preview $PREVIEW of the Public PlayTest: its folder layout, its data and script changes, and mods saved as .fnfmod. Off keeps the 0.7 layout."
+
+    val archives: Set<String> = setOf("zip", "rar", "7z", MOD_EXTENSION, "fnfchar", "fnfs")
 
     var enabled: Boolean = false
 
@@ -36,6 +43,9 @@ object VSlicePreview {
         return ModConversionResult(result.filesWritten, result.report + report.build())
     }
 
+    fun modFileName(name: String, vslice: Boolean): String =
+        if (vslice && enabled) "${name.removeSuffix(".zip")}.$MOD_EXTENSION" else name
+
     fun isPreview(paths: Collection<String>): Boolean = previewRoot(paths) != null
 
     fun previewRoot(paths: Collection<String>): String? {
@@ -54,8 +64,9 @@ object VSlicePreview {
     }
 
     fun asStable(files: ModFiles): ModFiles {
-        val root = previewRoot(files.paths) ?: return files
-        return PreviewAsStableFiles(files, root)
+        previewRoot(files.paths)?.let { return PreviewAsStableFiles(files, it) }
+        val asset = EditorAssetFiles.open(files) ?: return files
+        return PreviewAsStableFiles(asset, "")
     }
 
     internal fun norm(path: String): String = path.replace('\\', '/').trimStart('/')
@@ -75,6 +86,44 @@ object VSlicePreview {
     internal fun scriptId(text: String): String? =
         Regex("super\\s*\\(\\s*['\"]([^'\"]+)['\"]").find(text)?.groupValues?.get(1)
 
+    internal fun upgradeMetadata(json: JSONObject): Boolean {
+        val version = json.opt("version") as? String ?: return false
+        if (!version.startsWith("2.2.") || version == METADATA_VERSION) return false
+        json.put("version", METADATA_VERSION)
+        return true
+    }
+
+    internal fun upgradeCharacter(json: JSONObject) {
+        val matrix = json.opt("applyStageMatrix") as? Boolean ?: return
+        json.remove("applyStageMatrix")
+        val atlas = (json.opt("renderType") as? String).orEmpty().contains("atlas")
+        if (!atlas) return
+        val settings = json.optJSONObject("atlasSettings") ?: JSONObject()
+        if (!settings.has("applyStageMatrix")) settings.put("applyStageMatrix", matrix)
+        json.put("atlasSettings", settings)
+    }
+
+    internal fun relativeKey(folder: String, value: String): String {
+        var base = folder
+        var rest = value
+        while (rest.startsWith("../")) {
+            rest = rest.removePrefix("../")
+            base = base.substringBeforeLast('/', "")
+        }
+        return if (base.isEmpty()) rest else "$base/$rest"
+    }
+
+    internal fun rewriteRelative(value: Any?, map: (String) -> String?) {
+        when (value) {
+            is JSONObject -> value.keys().forEach { key ->
+                val inner = value.opt(key)
+                if (inner !is String) rewriteRelative(inner, map)
+                else if (key == "assetPath" || key.endsWith("Asset")) map(inner)?.let { value.put(key, it) }
+            }
+            is JSONArray -> for (i in 0 until value.length()) rewriteRelative(value.opt(i), map)
+        }
+    }
+
     internal fun rewriteStrings(value: Any?, map: (String) -> String?): Any? = when (value) {
         is JSONObject -> {
             value.keys().forEach { key ->
@@ -91,6 +140,35 @@ object VSlicePreview {
             value
         }
         else -> value
+    }
+}
+
+private class EditorAssetFiles(private val base: ModFiles, private val folder: String, private val sources: Map<String, String>) : ModFiles {
+    override val paths: List<String> = sources.keys.map { "$folder/$it" }
+
+    private fun source(path: String): String = sources[VSlicePreview.norm(path).removePrefix("$folder/")] ?: path
+
+    override fun open(path: String): InputStream = base.open(source(path))
+
+    override fun size(path: String): Long = base.size(source(path))
+
+    companion object {
+        fun open(files: ModFiles): EditorAssetFiles? {
+            val clean = files.paths.associateBy { VSlicePreview.norm(it) }
+            if (clean.keys.any { path -> listOf("data/", "songs/", "scripts/", "images/", "shared/").any { path.startsWith(it) } }) return null
+            val candidates = clean.keys.filter { '/' !in it && it.endsWith(".json") && it != "Animation.json" && !it.startsWith("spritemap") && !it.startsWith("_") }
+            if (candidates.isEmpty() || candidates.size > 4) return null
+            candidates.forEach { path ->
+                val json = VSlicePreview.parse(runCatching { files.open(clean.getValue(path)).use { it.readBytes().decodeToString() } }.getOrDefault("")) ?: return@forEach
+                val kind = when {
+                    json.optJSONArray("props") != null && json.optJSONObject("characters") != null -> "stages"
+                    json.optJSONArray("animations") != null && json.opt("assetPath") is String && json.opt("version") is String -> "characters"
+                    else -> return@forEach
+                }
+                return EditorAssetFiles(files, "gameplay/$kind/${VSlicePreview.base(path)}", clean)
+            }
+            return null
+        }
     }
 }
 
@@ -245,6 +323,7 @@ class PreviewModWriter(private val target: ModWriter) : ModWriter {
             }
             when (owner.kind) {
                 "character" -> {
+                    VSlicePreview.upgradeCharacter(json)
                     field(json, "assetPath") { it }
                     json.optJSONArray("animations")?.let { anims ->
                         for (i in 0 until anims.length()) field(anims.optJSONObject(i), "assetPath") { it }
@@ -319,6 +398,20 @@ class PreviewModWriter(private val target: ModWriter) : ModWriter {
             }
         }
 
+        val songMetadata = Regex("data/songs/[^/]+/[^/]+-metadata(?:-[^/]+)?\\.json")
+        texts.keys.filter { it.matches(songMetadata) }.forEach { path ->
+            VSlicePreview.parse(rewritten[path] ?: texts.getValue(path))?.let { if (VSlicePreview.upgradeMetadata(it)) rewritten[path] = it.toString(2) }
+        }
+
+        val scriptChanges = LinkedHashMap<String, Int>()
+        val blocked = LinkedHashMap<String, MutableList<String>>()
+        texts.keys.filter { VSlicePreview.ext(it) == "hxc" }.forEach { path ->
+            val script = VSlicePreviewScripts.toPreview(texts.getValue(path))
+            if (script.changes.isNotEmpty()) rewritten[path] = script.text
+            script.changes.forEach { scriptChanges[it] = (scriptChanges[it] ?: 0) + 1 }
+            script.blocked.forEach { blocked.getOrPut(it) { ArrayList() } += path.substringAfterLast('/') }
+        }
+
         files.forEach { (path, file) ->
             val text = rewritten[path] ?: file.text ?: texts[path]
             val outputs = buildList {
@@ -332,11 +425,14 @@ class PreviewModWriter(private val target: ModWriter) : ModWriter {
         }
 
         val notes = ArrayList<String>()
+        notes += "Made for Preview ${VSlicePreview.PREVIEW} of the Public PlayTest."
         notes += "The mod uses the Public PlayTest layout: songs, charts, audio and song scripts in gameplay/songs/<song>/, characters in gameplay/characters/<id>/ (with icon-<id>.png), stages in gameplay/stages/<id>/, weeks in ui/story-mode/levels/ and freeplay albums in ui/freeplay/albums/."
         notes += "_polymod_meta.json targets api_version ${VSlicePreview.API_VERSION}."
         counts.forEach { (label, value) -> notes += "$label: $value file(s) moved." }
         if (assetMoves.isNotEmpty()) notes += "${assetMoves.size} image file(s) moved next to the data that uses them, and their assetPath values were updated."
         if (kept.isNotEmpty()) notes += "${kept.size} of them are also used by scripts, so a copy stays at the old images/ path."
+        scriptChanges.forEach { (change, amount) -> notes += "Scripts: $change ($amount script(s))." }
+        blocked.forEach { (api, names) -> notes += "Preview ${VSlicePreview.PREVIEW} blocks $api in scripts; check ${names.distinct().take(6).joinToString()}." }
         notes += "Everything else (images, sounds, music, modules and events) keeps its old path; the PlayTest build still finds it through its compatibility layer."
         return notes
     }
@@ -346,6 +442,8 @@ private class PreviewAsStableFiles(private val base: ModFiles, private val root:
     private val mapping = LinkedHashMap<String, String>()
     private val keyMoves = HashMap<String, String>()
     private val jsonPaths = HashSet<String>()
+    private val scriptPaths = HashSet<String>()
+    private val relativeTo = HashMap<String, String>()
 
     init {
         val sources = base.paths.map { it to VSlicePreview.norm(it) }
@@ -356,7 +454,11 @@ private class PreviewAsStableFiles(private val base: ModFiles, private val root:
             }
             val rel = clean.removePrefix(root)
             val stable = stablePath(rel) ?: rel
-            if (stable.endsWith(".json")) jsonPaths += root + stable
+            if (stable.endsWith(".json")) {
+                jsonPaths += root + stable
+                if (stable != rel) relativeTo[root + stable] = rel.substringBeforeLast('/', "")
+            }
+            if (stable.endsWith(".hxc") && stable != rel) scriptPaths += root + stable
             mapping[root + stable] = original
         }
     }
@@ -430,6 +532,10 @@ private class PreviewAsStableFiles(private val base: ModFiles, private val root:
     override fun open(path: String): InputStream {
         val clean = VSlicePreview.norm(path)
         val original = mapping[clean] ?: return base.open(path)
+        if (clean in scriptPaths) {
+            val script = base.open(original).use { it.readBytes().decodeToString() }
+            return ByteArrayInputStream(VSlicePreviewScripts.toStable(script).encodeToByteArray())
+        }
         if (clean !in jsonPaths || keyMoves.isEmpty()) return base.open(original)
         val text = base.open(original).use { it.readBytes().decodeToString() }
         val parsed = runCatching { if (text.trimStart().startsWith("[")) JSONArray(text) else JSONObject(text) }.getOrNull()
@@ -437,6 +543,11 @@ private class PreviewAsStableFiles(private val base: ModFiles, private val root:
         var changed = false
         VSlicePreview.rewriteStrings(parsed) { value ->
             keyMoves[VSlicePreview.stripLibrary(value)]?.also { changed = true }
+        }
+        relativeTo[clean]?.let { folder ->
+            VSlicePreview.rewriteRelative(parsed) { value ->
+                keyMoves[VSlicePreview.relativeKey(folder, value)]?.also { changed = true }
+            }
         }
         val out = if (!changed) text else if (parsed is JSONArray) parsed.toString(2) else (parsed as JSONObject).toString(2)
         return ByteArrayInputStream(out.encodeToByteArray())

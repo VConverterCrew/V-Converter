@@ -205,7 +205,7 @@ object GeneratorMenus {
             optionsLabel = "Mod Info",
             optionsHint = "Title, authors, version, homepage, license and the starter module.",
             extraItems = buildList {
-                if (onPickIcon != null) add(MenuOption.Action("Pick Icon", "A 150×150 .png that becomes _polymod_icon.png.", onPickIcon))
+                if (onPickIcon != null) add(MenuOption.Action("Pick Icon", "A 150×150 .png that becomes _polymod_icon.png.", instant = true, run = onPickIcon))
                 if (form.icon != null) add(MenuOption.Action("Remove Icon", "Generates the mod without an icon.") { update { it.copy(icon = null) } })
             },
             countLabel = "V-SLICE MOD",

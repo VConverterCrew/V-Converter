@@ -301,7 +301,7 @@ The report lists, line by line, anything a script uses that has no V-Slice equiv
 
 ## V-Slice Preview (Public PlayTest)
 
-The base game's `preview/public-playtest` builds (game version 0.8.x) moved every piece of content next to its data. Turn on **V-Slice: Preview (Public PlayTest)** in the options (the gear) and every V-Slice output (whole mods, the file tabs, the Generator and the editors' V-Slice exports) is written in that layout:
+The base game's `preview/public-playtest` builds (game version 0.8.x) moved every piece of content next to its data. V-Converter targets **Preview 5**. Turn on **V-Slice Preview** in Options → Preferences and every V-Slice output (whole mods, the file tabs, the Generator and the editors' V-Slice exports) is written in that layout:
 
 | 0.7 layout | Public PlayTest layout |
 |---|---|
@@ -317,11 +317,14 @@ The base game's `preview/public-playtest` builds (game version 0.8.x) moved ever
 | `_merge/data/…` | `_merge/gameplay/…` / `_merge/ui/…` |
 
 - `assetPath`, `titleAsset`, `albumArtAsset` and `albumTitleAsset` are rewritten to the new paths.
-- `_polymod_meta.json` gets `api_version` 0.8.7.
+- `_polymod_meta.json` gets `api_version` 0.8.7 and song metadata is written as version 2.2.9.
+- `applyStageMatrix` moves from the root of a character into its `atlasSettings`, where Preview 5 reads it.
+- Dialogue scripts use the Preview 5 callbacks: `onDialogueStart`, `onDialogueSkip` and `onDialogueEnd` become `onCutsceneStart`, `onCutsceneSkip` and `onCutsceneEnd`. `FlxG.openURL` becomes `WindowUtil.openURL`, and the report names every script that uses something Preview 5 blocks (`FlxSave`, `sys.Http`, `openfl.net`, `hxvlc`, `fromFile`…).
+- A whole mod is saved as **`.fnfmod`**, the Preview 5 mod file: open it with the game, or drop it on the mod menu, to install it.
 - Images that a script also loads by their old path keep a copy there.
 - Everything else (other images, sounds, music, modules, events) keeps its 0.7 path, which the PlayTest build still resolves through its compatibility layer (`funkin/modding/compat`).
 
-Public PlayTest mods also work as a **source**: when a V-Slice mod has `gameplay/songs`, `gameplay/characters`, `gameplay/stages` or `ui/story-mode/levels`, V-Converter reads it as a regular V-Slice mod, so V-Slice → Psych, Codename, NightmareVision and FPS Plus all accept it.
+Public PlayTest mods also work as a **source**: when a V-Slice mod has `gameplay/songs`, `gameplay/characters`, `gameplay/stages` or `ui/story-mode/levels`, V-Converter reads it as a regular V-Slice mod, so V-Slice → Psych, Codename, NightmareVision and FPS Plus all accept it. `.fnfmod` files open like any archive, and so do the Asset Editor's `.fnfchar` (one character) and `.fnfs` (one stage). Asset paths relative to the character or stage folder are resolved, and the new `onCutscene…` dialogue callbacks are read as the old ones.
 
 ## V-Slice → Psych
 

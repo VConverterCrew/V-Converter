@@ -9,6 +9,6 @@ object Credits {
     )
 
     fun submenu(open: (String) -> Unit): MenuOption = MenuOption.Submenu("Credits", "The people behind V-Converter and the ideas in it.") {
-        people.map { person -> MenuOption.Action(person.name, "${person.role} Enter opens their GitHub profile.") { open(person.url) } }
+        people.map { person -> MenuOption.Action(person.name, "${person.role} Enter opens their GitHub profile.", instant = true) { open(person.url) } }
     }
 }

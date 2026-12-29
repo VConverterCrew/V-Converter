@@ -137,7 +137,7 @@ class AppState(private val scope: CoroutineScope) {
     fun convertMod(zip: Boolean) {
         val state = mod()
         if (state.mod == null || state.busy) return
-        Dialogs.pickTarget(zip, "Save the converted mod", "${state.folderName}-${state.suffix}.zip", "Choose the ${state.direction.to.title} mods folder") { picked ->
+        Dialogs.pickTarget(zip, "Save the converted mod", com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.modFileName("${state.folderName}-${state.suffix}.zip", state.direction.to.key == "vslice"), "Choose the ${state.direction.to.title} mods folder") { picked ->
             runConversion(zip, if (zip) picked else File(picked, state.folderName))
         }
     }

@@ -107,7 +107,7 @@ object GameBanana {
     const val API = "$SITE/apiv11"
     private const val TIMEOUT_MS = 15000
 
-    val archiveExtensions = listOf(".zip", ".rar", ".7z")
+    val archiveExtensions = listOf(".zip", ".rar", ".7z", ".fnfmod")
 
     private val headers = mapOf("Accept" to "application/json", "User-Agent" to "V-Converter")
 

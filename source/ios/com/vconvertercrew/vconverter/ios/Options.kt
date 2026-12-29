@@ -111,7 +111,21 @@ object AppSettings {
         runCatching { prefs?.put(key, value) }
     }
 
+    fun resetAll() {
+        updateFpsCounter(true)
+        updateUiSounds(true)
+        updateMenuMusic(true)
+        updateMusicVolume(0.5f)
+        updateVSlicePreview(false)
+        updateOptimizeSprites(false)
+        updateServerUrl("")
+        updateErrorReports(false)
+        com.vconvertercrew.vconverter.views.overlay.FpsDisplay.reset(::saveString)
+        com.vconvertercrew.vconverter.views.overlay.TouchOptions.reset(com.vconvertercrew.vtouch.VTouchMode.HITBOX, ::saveString)
+    }
+
     fun applyOnline() {
+        com.vconvertercrew.vconverter.views.overlay.MenuInput.touch = true
         com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.enabled = vslicePreview
         com.vconvertercrew.vconverter.convert.mod.SpriteOptimizer.enabled = optimizeSprites
         com.vconvertercrew.vconverter.tools.online.Online.platform = "ios"
@@ -260,7 +274,7 @@ fun OptionsOverlay() {
             val next = ((AppSettings.musicVolume * 10).roundToInt() + step).let { if (it > 10) 0 else if (it < 0) 10 else it }
             AppSettings.updateMusicVolume(next / 10f)
         },
-        MenuOption.Toggle("V-Slice Preview", "V-Slice output uses the Public PlayTest layout (gameplay/songs, gameplay/characters, gameplay/stages, ui/story-mode). Off keeps the 0.7 layout.", { AppSettings.vslicePreview }, AppSettings::updateVSlicePreview),
+        MenuOption.Toggle(com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.OPTION, com.vconvertercrew.vconverter.engines.vslice.VSlicePreview.DESCRIPTION, { AppSettings.vslicePreview }, AppSettings::updateVSlicePreview),
         MenuOption.Toggle(com.vconvertercrew.vconverter.convert.mod.SpriteOptimizer.LABEL, com.vconvertercrew.vconverter.convert.mod.SpriteOptimizer.DESCRIPTION, { AppSettings.optimizeSprites }, AppSettings::updateOptimizeSprites),
         MenuOption.TextEntry("Online Server", "Leave it empty to connect to a V-Converter server automatically, or type the address of your own server. Press Enter on it to edit.", { AppSettings.serverUrl }, AppSettings::updateServerUrl, "Automatic"),
         MenuOption.Toggle("Error Reports", "Sends conversion errors and crashes (message, app version and platform) to the online server.", { AppSettings.errorReports }, AppSettings::updateErrorReports)
@@ -269,10 +283,11 @@ fun OptionsOverlay() {
         MenuOption.Submenu("Preferences", "FPS counter, sounds, music, the V-Slice layout, the online server and error reports.") { preferences },
         com.vconvertercrew.vconverter.views.overlay.TouchOptions.submenu(AppSettings::saveString),
         discordOption { links.openUri(it) },
-        com.vconvertercrew.vconverter.views.overlay.Credits.submenu { links.openUri(it) }
+        com.vconvertercrew.vconverter.views.overlay.Credits.submenu { links.openUri(it) },
+        com.vconvertercrew.vconverter.views.overlay.saveDataOption(AppSettings::resetAll)
     )
     FunkinOptionsMenu(
-        "Options", options, art, onClose = { OptionsMenu.open = false },
+        "Options", options, art, onClose = { OptionsMenu.open = false }, plain = true,
         overlay = { DiscordBadge(Modifier.align(Alignment.TopEnd).padding(16.dp)) }
     )
 }

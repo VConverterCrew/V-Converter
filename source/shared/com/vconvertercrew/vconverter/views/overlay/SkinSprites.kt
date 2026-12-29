@@ -116,16 +116,23 @@ class SkinImageArt(val spec: SkinImage, val image: ImageBitmap) {
 class BackButtonArt(val sheet: SpriteSheet, val skin: BackButtonSkin) {
     val frames: List<AtlasFrame> = sheet.prefixed(skin.prefix).ifEmpty { sheet.atlas.frames }
 
+    fun bounds(width: Float, height: Float, menuScale: Float, frame: AtlasFrame? = frames.firstOrNull()): Rect? {
+        if (!skin.visible || frame == null) return null
+        val bw = frame.frameWidth * menuScale * skin.scale
+        val bh = frame.frameHeight * menuScale * skin.scale
+        val (left, top) = skin.anchor.place(0f, 0f, width, height, skin.x, skin.y, bw, bh, menuScale)
+        return Rect(left, top, left + bw, top + bh)
+    }
+
     fun DrawScope.draw(frame: Int, menuScale: Float, alpha: Float = 1f): Rect? {
-        if (!skin.visible) return null
         val current = frames.getOrNull(frame.coerceIn(0, max(0, frames.lastIndex))) ?: return null
+        val place = bounds(size.width, size.height, menuScale, current) ?: return null
         val scale = menuScale * skin.scale
-        val bw = current.frameWidth * scale
-        val bh = current.frameHeight * scale
-        val (left, top) = skin.anchor.place(0f, 0f, size.width, size.height, skin.x, skin.y, bw, bh, menuScale)
+        val left = place.left
+        val top = place.top
         with(sheet) { drawFrame(current, left, top, scale, (skin.alpha * alpha).coerceIn(0f, 1f)) }
         val pad = skin.hitPadding * menuScale
-        return Rect(left - pad, top - pad, left + bw + pad, top + bh + pad)
+        return Rect(left - pad, top - pad, place.right + pad, place.bottom + pad)
     }
 
     companion object {
