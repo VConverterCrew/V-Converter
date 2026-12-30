@@ -93,6 +93,8 @@ char* vscript_convert_hx(const char* source, const char* options_json) {
     o.noteType = options["noteType"].text();
     o.characterLayer = static_cast<int>(options["characterLayer"].asNumber(300));
     for (const Json& prop : options["stageProps"].items()) o.stageProps.insert(prop.text());
+    o.character = options["character"].asBool(false);
+    for (const auto& field : options["layers"].fields()) o.layers[field.first] = static_cast<int>(field.second.asNumber());
     HaxeLuaResult result = convertHaxeToLua(source ? source : "", o);
     Json out = Json::object();
     out.set("ok", Json::boolean(result.ok));

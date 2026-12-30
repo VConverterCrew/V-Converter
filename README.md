@@ -66,15 +66,15 @@ The web app is the same app as on iOS, running in the browser: files you open ar
 | Direction | Scripts |
 | --- | --- |
 | Psych → V-Slice | Lua / HScript → `.hxc` |
-| V-Slice → Psych | `.hxc` → Psych HScript |
+| V-Slice → Psych | `.hxc` → Psych Lua (Psych HScript on the web) |
 | Codename → V-Slice | Codename HScript → `.hxc` |
-| Codename → Psych | Codename HScript → Psych HScript |
+| Codename → Psych | Codename HScript → Psych Lua (Psych HScript on the web, and for scripts with stage or character hooks) |
 | Psych → Codename | Lua / HScript → Codename HScript |
 | Psych / V-Slice / Codename → NightmareVision | Lua / HScript → NightmareVision HScript |
 | NightmareVision → Psych / V-Slice / Codename | NightmareVision HScript → Psych HScript, then the usual conversion |
 | Psych / V-Slice / Codename / NightmareVision → FPS Plus | Lua / HScript → FPS Plus `Script` classes (`.hxc`) |
 | Psych → LuaSlice | Lua stays Lua as `.luap`, HScript → `.hxc` |
-| LuaSlice → Psych | `.luap` / `.luapg` → Psych Lua, `.hxc` → Psych HScript |
+| LuaSlice → Psych | `.luap` / `.luapg` → Psych Lua, `.hxc` → Psych Lua (Psych HScript on the web) |
 | Codename / NightmareVision → LuaSlice | the V-Slice conversion (`.hxc`) |
 
 Every platform opens on an FNF-style main menu (`MainMenuState`): `menuBG` with a slight parallax, **CONVERTER**, **GENERATOR** and **OPTIONS** drawn from `assets/ui/menu/main/` (idle and selected animations at 24 fps), the magenta flash and flicker on confirm, arrows/W/S/Enter, taps, swipes or the mouse wheel. The V-Converter logo (or Back on Android) returns to it. **OPTIONS** opens the FNF Options menu (Alphabet font on `menuBGMagenta`). Phones work in portrait and landscape; in landscape the tabs move to a side rail and the header fits in one row.
@@ -335,11 +335,30 @@ Public PlayTest mods also work as a **source**: when a V-Slice mod has `gameplay
 | `data/characters/<id>.json` (+ XML) | `characters/<id>.json`, positions and camera rebased exactly with the spritesheet; library prefixes (`shared:`) are removed from image paths, several Sparrow sheets are merged in `image`, and texture atlas characters keep the animations of their main atlas (the report lists those from other atlases) |
 | `data/stages/<id>.json` (+ images' `.xml`) | `stages/<id>.json` with stage-editor objects, layer order and character markers, plus `stages/<id>.lua` when needed: props with `danceEvery` bop on the beat (idle or danceLeft/danceRight), scaled animated props get V-Slice's offset math and start on their starting animation, props without one stay still, Packer animations, blend modes, and character scroll/alpha/angle; an invisible girlfriend becomes `hide_girlfriend` |
 | `data/levels/<id>.json` | `weeks/<id>.json` + `images/menucharacters/*.json` for custom props |
-| `.hxc` scripts | Psych HScript: modules → `scripts/`, songs → `data/<song>/`, stages → `stages/`, characters → `characters/`, song events → `custom_events/` (+ `.txt`), note kinds → `custom_notetypes/`. Properties (`get`/`set`) become getter/setter calls, `FunkinSprite.create`/`createSparrow`, `Save.instance.hasBeatenSong`/`hasBeatenLevel`, `PlayStatePlaylist.isStoryMode`, `GameOverSubState`, `Constants` and `Preferences` values are mapped, haptics are dropped, `FunkinMemory` caching becomes Psych's own caching (`Paths.image`/`Paths.sound`) and V-Slice library names (`"week4"`, `"shared"`) are removed from `Paths` calls. Stage scripts run like in V-Slice: `buildStage()` runs at the start of `onCreate` (after Psych builds the stage objects), `addCharacter()` is called for boyfriend, dad and gf, `fetchAssetPaths()` precaches its assets, `onCountdownEnd` runs at song start, `getNamedProp`/`add`/`addProp`/`refresh()` work, and `zIndex` keeps working through small helpers that reorder the stage objects, characters and new props with the stage JSON's layers. `funkin.util.Sequence` becomes FlxTimers and `AdjustColorShader` becomes Psych's `adjustColor` runtime shader with the same color math. `VideoCutscene.play(Paths.videos(...))` becomes `PlayState.instance.startVideo(...)`. Only classes Psych 1.0 really has are left in the output: types of V-Slice-only classes become `Dynamic`, and statements that need a V-Slice-only class (`StageProp`, `RuntimeRainShader`, `FlxTweenUtil`, other scripted classes…), plus the code that uses values made from them, are left out and listed line by line in the report. All 114 base game scripts convert to HScript that Psych 1.0's parser accepts, with no class Psych lacks |
+| `.hxc` scripts | Psych Lua (see below) or, on the web, Psych HScript: modules → `scripts/`, songs → `data/<song>/`, stages → `stages/`, characters → `characters/`, song events → `custom_events/` (+ `.txt`), note kinds → `custom_notetypes/`. Properties (`get`/`set`) become getter/setter calls, `FunkinSprite.create`/`createSparrow`, `Save.instance.hasBeatenSong`/`hasBeatenLevel`, `PlayStatePlaylist.isStoryMode`, `GameOverSubState`, `Constants` and `Preferences` values are mapped, haptics are dropped, `FunkinMemory` caching becomes Psych's own caching (`Paths.image`/`Paths.sound`) and V-Slice library names (`"week4"`, `"shared"`) are removed from `Paths` calls. Stage scripts run like in V-Slice: `buildStage()` runs at the start of `onCreate` (after Psych builds the stage objects), `addCharacter()` is called for boyfriend, dad and gf, `fetchAssetPaths()` precaches its assets, `onCountdownEnd` runs at song start, `getNamedProp`/`add`/`addProp`/`refresh()` work, and `zIndex` keeps working through small helpers that reorder the stage objects, characters and new props with the stage JSON's layers. `funkin.util.Sequence` becomes FlxTimers and `AdjustColorShader` becomes Psych's `adjustColor` runtime shader with the same color math. `VideoCutscene.play(Paths.videos(...))` becomes `PlayState.instance.startVideo(...)`. Only classes Psych 1.0 really has are left in the output: types of V-Slice-only classes become `Dynamic`, and statements that need a V-Slice-only class (`StageProp`, `RuntimeRainShader`, `FlxTweenUtil`, other scripted classes…), plus the code that uses values made from them, are left out and listed line by line in the report. All 114 base game scripts convert to HScript that Psych 1.0's parser accepts, with no class Psych lacks |
 | Player characters with `firstDeath`/`deathLoop`/`deathConfirm` | `characters/<id>-dead.json` with the game over animations plus `characters/<id>.lua`, which makes Psych use it when that character is the player |
 | Mod | `pack.json`/`pack.png`, `Voices-<char>.ogg` → `Voices-Player.ogg`/`Voices-Opponent.ogg`, assets copied |
 
 Round trips (Psych → V-Slice → Psych) keep notes, sections, events, stage positions and the on-screen character placement.
+
+### HScript → Psych Lua
+
+V-Script (C++) reads the Haxe source and writes a Psych Lua script. It is used for V-Slice `.hxc` and Codename `.hx` scripts on Android, iOS and desktop.
+
+| Haxe | Psych Lua |
+| --- | --- |
+| `#if` / `#elseif` / `#else` | Evaluated while converting; only the active code is kept |
+| `FunkinSprite`, `FlxSprite`, `FlxText` | Lua sprites and texts |
+| Other objects (`FlxBackdrop`, groups, cameras, `FlxFlicker`…) | Created with `runHaxeCode` and saved with `setVar`, then used from Lua by their tag (`setProperty`, `callMethod`, `addInstance`, `instanceArg`) |
+| Shaders (`AdjustColorShader`, `CustomShader`, `FunkinShader.fromFile`, runtime shaders) | `setProperty('sprite.shader', instanceArg(…))` with their values set by `setFloat`; `AdjustColorShader` gets its own GLSL inside the script |
+| Functions given to Haxe (`onComplete`, `finishCallback`, `onFrameChange`, sound callbacks) | Lua functions called back from Haxe |
+| `zIndex` and `refresh()` | Real layer order, starting from the layers of the converted stage |
+| `event.cancel()`, `healthChange`, `animSuffix` on a note hit | `goodNoteHitPre` / `opponentNoteHitPre`, where Psych still allows them |
+| `onAnimationFinished`, `onAnimationFrame`, `onAdd` in characters | Connected to the character's animation and `onCreatePost` |
+| `GameOverSubState` / `PauseSubState` suffixes | Psych's game over sounds and pause song |
+| Classes and fields Psych doesn't have | The statements that use them are removed and listed in the report |
+
+Code with no Lua equivalent stays as Haxe inside `runHaxeCode()`, and the report lists its line.
 
 ---
 

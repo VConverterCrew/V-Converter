@@ -456,6 +456,133 @@ static vscript::HaxeLuaResult hxToLua(const std::string& source, const std::stri
     return vscript::convertHaxeToLua(source, options);
 }
 
+static void testHaxeObjects() {
+    const std::string night =
+        "import funkin.play.song.Song;\n"
+        "import funkin.play.PlayState;\n"
+        "import funkin.graphics.shaders.AdjustColorShader;\n"
+        "import funkin.graphics.shaders.DropShadowShader;\n"
+        "import flixel.addons.display.FlxBackdrop;\n"
+        "class NightStage extends Stage {\n"
+        "  var fog:FlxBackdrop;\n"
+        "  var tint:AdjustColorShader;\n"
+        "  var rim:DropShadowShader;\n"
+        "  var timers:Array<FlxTimer> = [];\n"
+        "  var speed:Float;\n"
+        "  var group:FlxTypedSpriteGroup;\n"
+        "  function new() { super('night'); }\n"
+        "  override function queryAssets(type:String, id:String) { return Song.queryAssets(type, id); }\n"
+        "  override function buildStage() {\n"
+        "    super.buildStage();\n"
+        "    #if mobile\n"
+        "    trace('phone');\n"
+        "    #else\n"
+        "    trace('pc');\n"
+        "    #end\n"
+        "    fog = new FlxBackdrop(Paths.image('night/fog'), 0x01);\n"
+        "    fog.velocity.x = 40;\n"
+        "    fog.zIndex = 250;\n"
+        "    add(fog);\n"
+        "    tint = new AdjustColorShader();\n"
+        "    tint.hue = -20;\n"
+        "    tint.brightness = -10;\n"
+        "    getBoyfriend().shader = tint;\n"
+        "    rim = new DropShadowShader();\n"
+        "    rim.distance = 10;\n"
+        "    getNamedProp('moon').zIndex = 5;\n"
+        "    refresh();\n"
+        "  }\n"
+        "  override function onUpdate(event) {\n"
+        "    speed += event.elapsed;\n"
+        "    if (!PlayState.instance.isMinimalMode) fog.alpha = FlxEase.quadOut(speed % 1);\n"
+        "    var red = (0xFFAA2211 >> 16) & 0xFF;\n"
+        "  }\n"
+        "  override function onBeatHit(event) {\n"
+        "    timers.push(new FlxTimer().start(1, function(_) { fog.visible = false; }));\n"
+        "    for (t in timers) t.cancel();\n"
+        "    FlxTween.num(0, 1, 2, {ease: FlxEase.sineIn}, function(v) { fog.alpha = v; });\n"
+        "    hit(event);\n"
+        "  }\n"
+        "  function hit(event) { if (event.beat == 4) trace('four'); }\n"
+        "  override function onNoteMiss(event) { event.healthChange = 0; }\n"
+        "  override function onNoteHit(event) { if (event.note.kind == 'skip') event.cancelEvent(); }\n"
+        "  override function onPause(event) { FlxG.sound.play(Paths.sound('stop'), 1, false, null, true, function() { trace('end'); }); }\n"
+        "}\n";
+    vscript::HaxeLuaResult r = hxToLua(night, "vslice", "NightStage.hxc");
+    CHECK(r.ok);
+    CHECK(r.fallbacks == 0);
+    const std::string& s = r.source;
+    CHECK(has(s, "debugPrint('pc')"));
+    CHECK(lacks(s, "phone"));
+    CHECK(has(s, "setVar(\"fog\", new FlxBackdrop(Paths.image(\"night/fog\"), 1));"));
+    CHECK(has(s, "addInstance('fog', false)"));
+    CHECK(has(s, "hx_z['fog'] = 250"));
+    CHECK(has(s, "hx_refresh()"));
+    CHECK(has(s, "callMethod('tint.setFloat', {'hue', -20})"));
+    CHECK(has(s, "setProperty('boyfriend.shader', instanceArg('tint'), false, true)"));
+    CHECK(lacks(s, "rim"));
+    CHECK(lacks(s, "queryAssets"));
+    CHECK(has(s, "local speed = 0"));
+    CHECK(has(s, "callMethodFromClass('flixel.tweens.FlxEase', 'quadOut', {speed % 1})"));
+    CHECK(has(s, "cancelTimer(t)"));
+    CHECK(has(s, "hx_numTween("));
+    CHECK(has(s, "hit({beat = curBeat})"));
+    CHECK(has(s, "addHealth(getPropertyFromGroup('notes', id, 'missHealth'))"));
+    CHECK(has(s, "function goodNoteHitPre(id, direction, noteType, isSustainNote)"));
+    CHECK(has(s, "function onSoundFinished(tag)"));
+    bool told = false;
+    for (const vscript::Issue& issue : r.issues) if (issue.message.find("DropShadowShader") != std::string::npos) told = true;
+    CHECK(told);
+
+    vscript::HaxeLuaOptions layered;
+    layered.fileName = "NightStage.hxc";
+    layered.layers = {{"dadGroup", 40}, {"moon", 7}};
+    CHECK(has(vscript::convertHaxeToLua(night, layered).source, "local hx_z = {dadGroup = 40, moon = 7}"));
+
+    r = hxToLua(
+        "var self = this;\n"
+        "var lines = ['a', 'b'];\n"
+        "function create() {\n"
+        "  shader = FunkinShader.fromFile('wave');\n"
+        "  camGame.addShader(shader);\n"
+        "  tank = new FunkinSprite(10, 20);\n"
+        "  tank.loadSprite(Paths.image('tank'));\n"
+        "  tank.addAnim('idle', 'Tank Idle', 24, true, false, null, 5, 6);\n"
+        "  add(tank);\n"
+        "  for (i => l in lines) trace(i + l);\n"
+        "  a = b = 3;\n"
+        "}\n"
+        "function update(elapsed) { if (controls.ACCEPT) playAnim('x'); tank?.playAnim('idle'); }\n"
+        "function onDadHit(e) { e.animSuffix = '-alt'; }\n", "codename", "tank.hx");
+    CHECK(r.ok);
+    CHECK(r.fallbacks == 0);
+    CHECK(has(r.source, "initLuaShader('wave')"));
+    CHECK(has(r.source, "cam.filters = list;"));
+    CHECK(has(r.source, "loadFrames('tank', 'tank')"));
+    CHECK(has(r.source, "addAnimationByPrefix('tank', 'idle', 'Tank Idle', 24, true)\n  addOffset('tank', 'idle', 5, 6)"));
+    CHECK(has(r.source, "for hx_i1, l in ipairs(lines) do"));
+    CHECK(has(r.source, "setVar('b', 3)\n  setVar('a', 3)"));
+    CHECK(has(r.source, "setPropertyFromGroup('notes', id, 'animSuffix', '-alt')"));
+
+    vscript::HaxeLuaOptions owner;
+    owner.engine = "codename";
+    owner.fileName = "bob.hx";
+    owner.id = "bob";
+    owner.character = true;
+    r = vscript::convertHaxeToLua("function beatHit(b) { if (getAnimName() == \"idle\") playAnim(\"hey\", true); }", owner);
+    CHECK(has(r.source, "playAnim(hx_self, 'hey', true)"));
+    CHECK(has(r.source, "getProperty('dad.curCharacter') == 'bob'"));
+
+    r = hxToLua("class Pico extends BaseCharacter { function new() { super('pico'); }\n"
+        "override function onAnimationFinished(name:String) { if (name == 'cock') playAnimation('idle', true); }\n"
+        "override function playAnimation(name:String, ?force:Bool) { super.playAnimation(name, force); GameOverSubState.musicSuffix = '-pico'; } }");
+    CHECK(has(r.source, ".animation.finishCallback = function(p1)"));
+    CHECK(has(r.source, "playAnim(hx_self, name, force)"));
+
+    r = hxToLua("function create() { var a = 0xFF >> 2; foo?.bar(); throw {x: [1, 2, ]}; } #if desktop var z = 1; #end", "codename", "a.hx");
+    CHECK(r.ok);
+}
+
 static void testHaxeToLua() {
     const std::string stage =
         "import funkin.play.stage.Stage;\n"
@@ -521,7 +648,7 @@ static void testHaxeToLua() {
     CHECK(has(s, "bops = bops + 1"));
     CHECK(has(s, "startTween("));
     CHECK(has(s, "'camGame', {zoom = 1.2}, 1, {ease = 'quadOut', onComplete = 'hxTweenDone_ClubStage'})"));
-    CHECK(has(s, "debugPrint('done ' .. tostring(bops))"));
+    CHECK(has(s, "debugPrint('done ' .. bops)"));
     CHECK(has(s, "runTimer("));
     CHECK(has(s, "playAnim('boyfriend', 'hey', true)"));
     CHECK(has(s, "function onTimerCompleted(tag, loops, loopsLeft)"));
@@ -531,8 +658,8 @@ static void testHaxeToLua() {
     CHECK(has(s, "local label = 'x' .. tostring(bops)"));
     CHECK(has(s, "if hx_sw"));
     CHECK(has(s, "debugPrint(string.upper(label))"));
-    CHECK(has(s, "runHaxeCode([[FlxG.state.openSubState(new PauseSubState())]])"));
-    CHECK(r.fallbacks == 1);
+    CHECK(has(s, "FlxG.state.openSubState(new PauseSubState());"));
+    CHECK(r.fallbacks == 0);
     CHECK(lacks(s, "super"));
     CHECK(lacks(s, "event."));
 
@@ -554,7 +681,7 @@ static void testHaxeToLua() {
     CHECK(r.schema.size() == 2);
     CHECK(has(r.source, "function onEvent(name, value1, value2, strumTime)"));
     CHECK(has(r.source, "if name ~= 'ZoomCam' then return end"));
-    CHECK(has(r.source, "if false then"));
+    CHECK(lacks(r.source, "if false then"));
     CHECK(has(r.source, "local zoom = tonumber(value1)"));
     CHECK(has(r.source, "setProperty('defaultCamZoom', zoom)"));
 
@@ -568,7 +695,7 @@ static void testHaxeToLua() {
         "}\n";
     r = hxToLua(note);
     CHECK(r.ok);
-    CHECK(has(r.source, "function goodNoteHit(id, direction, noteType, isSustainNote)\n  if noteType ~= 'hurt' then return end\n  if true then"));
+    CHECK(has(r.source, "function goodNoteHit(id, direction, noteType, isSustainNote)\n  if noteType ~= 'hurt' then return end\n  setProperty('health', getProperty('health') - 0.3)"));
     CHECK(has(r.source, "function opponentNoteHit(id, direction, noteType, isSustainNote)"));
     CHECK(has(r.source, "debugPrint(tostring(direction))"));
 
@@ -606,6 +733,8 @@ static void testHaxeToLua() {
     CHECK(has(r.source, "debugPrint(tostring(value1))"));
     CHECK(has(r.source, "hx_out[#hx_out + 1] = i * 2"));
     CHECK(r.fallbacks == 0);
+
+    testHaxeObjects();
 
     r = hxToLua("class Broken extends Module { function new( { }");
     CHECK(!r.ok);

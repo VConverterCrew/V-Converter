@@ -2,6 +2,7 @@
 
 #include "Converter.hpp"
 
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -16,6 +17,8 @@ struct HaxeLuaOptions {
     std::string eventName;
     std::string noteType;
     int characterLayer = 300;
+    bool character = false;
+    std::map<std::string, int> layers;
 };
 
 struct HaxeLuaResult {

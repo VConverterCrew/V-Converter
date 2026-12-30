@@ -35,7 +35,9 @@ object HaxeToLua {
         id: String = "",
         stageProps: Collection<String> = emptyList(),
         eventName: String = "",
-        noteType: String = ""
+        noteType: String = "",
+        layers: Map<String, Int> = emptyMap(),
+        character: Boolean = false
     ): HaxeLuaScript? {
         if (!available) return null
         val options = JSONObject()
@@ -44,6 +46,8 @@ object HaxeToLua {
             .put("id", id)
             .put("eventName", eventName)
             .put("noteType", noteType)
+            .put("character", character)
+            .put("layers", JSONObject().also { json -> layers.forEach { (name, z) -> json.put(name, z) } })
             .put("stageProps", JSONArray().also { array -> stageProps.forEach { array.put(it) } })
         val raw = runCatching { VScriptNative.convertHx(source, options.toString()) }.getOrNull() ?: return null
         val result = JSONObject(raw)

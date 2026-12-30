@@ -69,4 +69,34 @@ class HaxeToLuaTest {
         assertTrue(lua.second.source.contains("setProperty('camGame.zoom', getProperty('camGame.zoom') + 0.015)"))
         assertNull(CodenameToPsychLua.convert("stages/extensions/x.hx", "x.hx", source, target, CodenamePsychScriptContext()))
     }
+
+    @Test
+    fun stageLayersReachTheLuaScript() {
+        if (!HaxeToLua.available) return
+        val source = stage.replace("add(sayori);", "sayori.zIndex = 150;\n    add(sayori);\n    refresh();")
+        val lua = HxcToPsych.convertFixed("ClubStage.hxc", source) { if (it == "club") mapOf("sky" to 10, "dadGroup" to 120) else null }
+        val text = lua.files.single().content
+        assertTrue(text.contains("local hx_z = {dadGroup = 120, sky = 10}"))
+        assertTrue(text.contains("hx_z['sayori'] = 150"))
+        assertTrue(text.contains("hx_refresh()"))
+    }
+
+    @Test
+    fun missingClassesAreRemovedInsteadOfBreakingTheScript() {
+        if (!HaxeToLua.available) return
+        val source = stage.replace("add(sayori);", "add(sayori);\n    var rain = new RuntimeRainShader();\n    rain.scale = 2;\n    sayori.shader = rain;")
+        val result = HxcToPsych.convertFixed("ClubStage.hxc", source)
+        val text = result.files.single().content
+        assertTrue(!text.contains("rain") && !text.contains("runHaxeCode"))
+        assertTrue(result.notes.any { it.contains("RuntimeRainShader doesn't exist in Psych") })
+    }
+
+    @Test
+    fun codenameCharacterScriptFindsItsCharacter() {
+        if (!HaxeToLua.available) return
+        val target = CodenameScriptTarget(CodenameScope.CHARACTER, "bob")
+        val lua = CodenameToPsychLua.convert("characters/bob.hx", "bob.hx", "function beatHit(b) { playAnim('hey', true); }", target, CodenamePsychScriptContext())
+        assertTrue(lua!!.second.source.contains("playAnim(hx_self, 'hey', true)"))
+        assertTrue(lua.second.source.contains("getProperty('dad.curCharacter') == 'bob'"))
+    }
 }

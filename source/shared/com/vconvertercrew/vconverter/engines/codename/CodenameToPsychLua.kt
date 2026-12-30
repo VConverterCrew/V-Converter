@@ -17,7 +17,8 @@ object CodenameToPsychLua {
             target.key,
             context.stageSprites,
             eventName = if (target.scope == CodenameScope.EVENT) target.key else "",
-            noteType = if (target.scope == CodenameScope.NOTE_TYPE) CodenameToPsychChart.noteTypeFor(target.key) else ""
+            noteType = if (target.scope == CodenameScope.NOTE_TYPE) CodenameToPsychChart.noteTypeFor(target.key) else "",
+            character = target.scope == CodenameScope.CHARACTER
         ) ?: return null
         return HaxeToLua.luaPath(path) to lua
     }

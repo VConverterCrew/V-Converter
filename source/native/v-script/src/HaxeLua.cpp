@@ -28,6 +28,10 @@ struct Unsupported {
     std::string why;
 };
 
+struct Dropped {
+    std::string what;
+};
+
 const std::set<std::string> kLuaKeywords = {"and", "break", "do", "else", "elseif", "end", "false", "for", "function", "goto", "if", "in", "local",
     "nil", "not", "or", "repeat", "return", "then", "true", "until", "while"};
 
@@ -119,9 +123,236 @@ struct Val {
     bool isNum = false;
     bool call = false;
     bool none = false;
+    bool hx = false;
+    bool shader = false;
+    std::string dead;
     std::string hex;
     std::string tagKind;
+    std::string guard;
+    std::string bare;
+    std::string elem;
 };
+
+const std::set<std::string> kHaxeGlobals = {"FlxG", "FlxMath", "FlxSprite", "FlxText", "FlxCamera", "PsychCamera", "FlxTimer", "FlxTween", "FlxEase",
+    "FlxColor", "Countdown", "PlayState", "Paths", "Conductor", "ClientPrefs", "Achievements", "Character", "Alphabet", "Note", "CustomSubstate",
+    "FlxRuntimeShader", "ErrorHandledRuntimeShader", "ShaderFilter", "StringTools", "FlxAnimate", "Type", "File", "FileSystem", "Std", "Math",
+    "Reflect", "String", "Array", "Map", "Date", "Xml", "Json", "EReg", "StringBuf", "Lambda", "List", "Class", "Dynamic", "Int", "Float", "Bool",
+    "Void", "Null", "Any", "Enum", "Sys", "X", "Y", "XY", "NONE"};
+
+const std::map<std::string, std::string> kHaxePaths = {{"FlxBackdrop", "flixel.addons.display.FlxBackdrop"},
+    {"FunkinBackdrop", "flixel.addons.display.FlxBackdrop"}, {"FlxTiledSprite", "flixel.addons.display.FlxTiledSprite"},
+    {"FunkinTiledSprite", "flixel.addons.display.FlxTiledSprite"}, {"FlxGridOverlay", "flixel.addons.display.FlxGridOverlay"},
+    {"FlxPieDial", "flixel.addons.display.FlxPieDial"}, {"FlxTrail", "flixel.addons.effects.FlxTrail"},
+    {"FlxTypeText", "flixel.addons.text.FlxTypeText"}, {"FlxGroup", "flixel.group.FlxGroup"}, {"FlxTypedGroup", "flixel.group.FlxTypedGroup"},
+    {"FlxSpriteGroup", "flixel.group.FlxSpriteGroup"}, {"FlxTypedSpriteGroup", "flixel.group.FlxTypedSpriteGroup"},
+    {"FlxPoint", "flixel.math.FlxPoint"}, {"FlxRect", "flixel.math.FlxRect"}, {"FlxSound", "flixel.sound.FlxSound"},
+    {"FlxFlicker", "flixel.effects.FlxFlicker"}, {"FlxBar", "flixel.ui.FlxBar"}, {"FlxGradient", "flixel.util.FlxGradient"},
+    {"FlxSpriteUtil", "flixel.util.FlxSpriteUtil"}, {"FlxStringUtil", "flixel.util.FlxStringUtil"}, {"FlxSort", "flixel.util.FlxSort"},
+    {"FlxObject", "flixel.FlxObject"}, {"FlxBasic", "flixel.FlxBasic"}, {"FlxGraphic", "flixel.graphics.FlxGraphic"},
+    {"FlxAtlasFrames", "flixel.graphics.frames.FlxAtlasFrames"}, {"BitmapData", "openfl.display.BitmapData"}, {"Bitmap", "openfl.display.Bitmap"},
+    {"Rectangle", "openfl.geom.Rectangle"}, {"Matrix", "openfl.geom.Matrix"}, {"BlurFilter", "openfl.filters.BlurFilter"},
+    {"GlowFilter", "openfl.filters.GlowFilter"}, {"ColorMatrixFilter", "openfl.filters.ColorMatrixFilter"},
+    {"DropShadowFilter", "openfl.filters.DropShadowFilter"}, {"ColorTransform", "openfl.geom.ColorTransform"}, {"HealthIcon", "objects.HealthIcon"},
+    {"StrumNote", "objects.StrumNote"}, {"NoteSplash", "objects.NoteSplash"}, {"BGSprite", "objects.BGSprite"}, {"TankmenBG", "states.stages.objects.TankmenBG"},
+    {"CoolUtil", "backend.CoolUtil"}, {"Highscore", "backend.Highscore"}, {"Song", "backend.Song"}, {"Controls", "backend.Controls"},
+    {"GameOverSubstate", "substates.GameOverSubstate"}, {"PauseSubState", "substates.PauseSubState"}, {"MusicBeatState", "backend.MusicBeatState"}};
+
+const std::set<std::string> kPlayFields = {
+    "active", "alive", "allowDebugKeys", "autoUpdateRPC", "bgColor", "botplaySine", "botplayTxt", "boyfriend", "boyfriendCameraOffset",
+    "boyfriendGroup", "boyfriendIdleTime", "boyfriendIdled", "boyfriendMap", "camFollow", "camGame", "camHUD", "camOther", "camZooming",
+    "camZoomingDecay", "camZoomingMult", "camera", "cameraSpeed", "cameraTwn", "cameras", "canPause", "canReset", "canResync", "combo", "comboGroup",
+    "countdownGo", "countdownReady", "countdownSet", "cpuControlled", "curBeat", "curDecBeat", "curDecStep", "curSection", "curSong", "curStep",
+    "dad", "dadGroup", "dadMap", "defaultCamZoom", "destroySubStates", "detailsPausedText", "detailsText", "dialogueCount", "endCallback",
+    "endingSong", "eventNotes", "eventsPushed", "exists", "finishTimer", "freezeCamera", "gameOverTimer", "generatedMusic", "gf", "gfGroup", "gfMap",
+    "gfSpeed", "girlfriendCameraOffset", "grpNoteSplashes", "guitarHeroSustains", "health", "healthBar", "healthGain", "healthLoss", "hscriptArray",
+    "iconP1", "iconP2", "iconsAnimations", "inCutscene", "inst", "instakillOnMiss", "introSoundsSuffix", "isCameraOnForcedPos", "isDead", "keysArray",
+    "keysPressed", "lastBeatHit", "lastStepHit", "luaDebugGroup", "maxSize", "noteGroup", "noteKillOffset", "noteTypes", "notes",
+    "opponentCameraOffset", "opponentStrums", "opponentVocals", "paused", "persistentDraw", "persistentUpdate", "playbackRate", "playerStrums",
+    "practiceMode", "pressMissDamage", "psychDialogue", "ratingFC", "ratingName", "ratingPercent", "ratingsData", "runtimeShaders", "scoreTxt",
+    "scoreTxtTween", "showCombo", "showComboNum", "showRating", "singAnimations", "skipArrowStartTween", "skipCountdown", "songHits", "songLength",
+    "songMisses", "songName", "songPercent", "songScore", "songSpeed", "songSpeedTween", "songSpeedType", "spawnTime", "stages", "startCallback",
+    "startTimer", "startedCountdown", "startingSong", "stepsToDo", "storyDifficultyText", "strumLineNotes", "strumsBlocked", "timeBar", "timeTxt",
+    "totalColumns", "totalNotesHit", "totalPlayed", "transitioning", "uiGroup", "unspawnNotes", "updateTime", "variables", "videoCutscene", "visible",
+    "vocals"};
+
+const std::set<std::string> kPlayMethods = {
+    "KillNotes", "RecalculateRating", "add", "addBehindBF", "addBehindDad", "addBehindGF", "addCharacterToList", "addTextToDebug", "any", "beatHit",
+    "cacheCountdown", "cachePopUpScore", "callOnHScript", "callOnLuas", "callOnScripts", "characterBopper", "checkEventNote", "checkForAchievement",
+    "clear", "clearNotesBefore", "closeSubState", "countDead", "countLiving", "create", "createCountdownSprite", "createRuntimeShader", "destroy",
+    "doDeathCheck", "doScoreBop", "draw", "endSong", "eventEarlyTrigger", "eventPushed", "eventPushedUnique", "every", "finishSong", "forEach",
+    "forEachAlive", "forEachDead", "forEachExists", "forEachOfType", "fullComboFunction", "generateSong", "generateStaticArrows", "getBeatsOnSection",
+    "getCameras", "getCamerasLegacy", "getDefaultCamera", "getFirst", "getFirstAlive", "getFirstAvailable", "getFirstDead", "getFirstExisting",
+    "getFirstHelper", "getFirstIndex", "getFirstNull", "getLast", "getLastIndex", "getLuaObject", "getRandom", "goodNoteHit", "hasNext",
+    "initHScript", "initLuaShader", "initPsychCamera", "insert", "invalidateNote", "iterator", "keyPressed", "keyReleased", "keyValueIterator",
+    "keysCheck", "kill", "killMembers", "makeEvent", "moveCamera", "moveCameraSection", "moveCameraToGirlfriend", "next", "noteMiss",
+    "noteMissCommon", "noteMissPress", "onFocus", "onFocusLost", "onKeyPress", "onKeyRelease", "onMemberAdd", "onMemberRemove", "onResize",
+    "openCharacterEditor", "openChartEditor", "openPauseMenu", "openSubState", "opponentNoteHit", "playerDance", "popUpScore", "recycle",
+    "reloadHealthBarColors", "remove", "replace", "resetRPC", "resetSubState", "resyncVocals", "revive", "reviveMembers", "rollbackSection",
+    "sectionHit", "setOnHScript", "setOnLuas", "setOnScripts", "setSongTime", "skipDialogue", "sort", "spawnNoteSplash", "spawnNoteSplashOnNote",
+    "stagesFunc", "startAndEnd", "startCharacterPos", "startCharacterScripts", "startCountdown", "startDialogue", "startHScriptsNamed",
+    "startLuasNamed", "startNextDialogue", "startOutro", "startSong", "startVideo", "stepHit", "strumPlayAnim", "toString", "triggerEvent",
+    "tryUpdate", "tweenCamIn", "update", "updateBeat", "updateCurStep", "updateIconsPosition", "updateIconsScale", "updateScore", "updateScoreText",
+    "updateSection"};
+
+const std::set<std::string> kSpriteMembers = {"alpha", "visible", "animation", "scrollFactor", "shader", "getCameraPosition", "cameraFocusPoint", "useRenderTexture", "characterType", "danceEvery", "hasDanced", "playAnimation", "playAnim", "angle", "flipX", "flipY", "zIndex", "updateHitbox",
+    "loadGraphic", "makeGraphic", "playAnimation", "playAnim", "cameras", "camera", "scale", "antialiasing", "velocity", "acceleration", "screenCenter",
+    "frames", "offset", "origin", "setGraphicSize", "blend", "clipRect", "getMidpoint", "kill", "revive", "destroy", "holdTimer", "loadSparrow",
+    "loadTexture", "loadTextureAtlas", "setPosition", "getGraphicMidpoint", "pixelPerfectRender", "active"};
+
+const std::set<std::string> kPlainNew = {"FlxTimer", "Map", "StringMap", "IntMap", "ObjectMap", "Array", "FlxPoint", "FlxTween", "String", "Date",
+    "EReg", "StringBuf", "List", "Paths"};
+
+bool missingPath(const std::string& path) {
+    static const std::set<std::string> known = {"funkin.play.PlayState", "funkin.Conductor", "funkin.Paths", "funkin.assets.Paths",
+        "funkin.graphics.FunkinSprite", "funkin.Preferences", "funkin.audio.FunkinSound", "funkin.util.Constants", "funkin.util.MathUtil",
+        "funkin.FunkinMemory", "funkin.util.HapticUtil", "funkin.graphics.FunkinBackdrop", "funkin.graphics.shaders.AdjustColorShader",
+        "funkin.util.WindowUtil", "funkin.play.cutscene.VideoCutscene", "funkin.save.Save", "funkin.Highscore", "funkin.play.Countdown",
+        "funkin.backend.shaders.CustomShader", "funkin.backend.shaders.FunkinShader", "funkin.backend.utils.CoolUtil", "funkin.game.PlayState",
+        "funkin.backend.system.Conductor", "funkin.options.Options", "funkin.backend.assets.Paths", "funkin.backend.FunkinText",
+        "funkin.backend.FunkinSprite", "funkin.play.PauseSubState", "funkin.play.GameOverSubState", "funkin.game.GameOverSubstate",
+        "funkin.menus.PauseSubState", "funkin.game.HealthIcon", "funkin.game.Character", "funkin.play.character.CharacterType"};
+    if (known.count(path)) return false;
+    return path.compare(0, 7, "funkin.") == 0 || path.compare(0, 8, "gameplay") == 0;
+}
+
+std::string preprocess(const std::string& source) {
+    static const std::set<std::string> defined = {"desktop", "sys", "cpp", "windows", "MODS_ALLOWED", "LUA_ALLOWED", "HSCRIPT_ALLOWED", "ACHIEVEMENTS_ALLOWED",
+        "VIDEOS_ALLOWED", "FEATURE_VIDEO_PLAYBACK", "FEATURE_MOD", "FEATURE_POLYMOD_MODS", "POLYMOD", "hscript", "native", "openfl", "lime", "flixel"};
+    std::string out = source;
+    struct Frame {
+        bool parent;
+        bool taken;
+        bool on;
+    };
+    std::vector<Frame> stack;
+    auto active = [&] { return stack.empty() || stack.back().on; };
+    auto blank = [&](size_t from, size_t to) {
+        for (size_t k = from; k < to && k < out.size(); k++) if (out[k] != '\n') out[k] = ' ';
+    };
+    size_t i = 0;
+    auto condition = [&](bool& value) {
+        std::function<bool()> orExpr;
+        auto space = [&] { while (i < source.size() && (source[i] == ' ' || source[i] == '\t')) i++; };
+        auto word = [&] {
+            size_t start = i;
+            while (i < source.size() && (std::isalnum(static_cast<unsigned char>(source[i])) || source[i] == '_' || source[i] == '.' || source[i] == '-')) i++;
+            return source.substr(start, i - start);
+        };
+        std::function<bool()> atom = [&]() -> bool {
+            space();
+            if (i >= source.size()) return false;
+            if (source[i] == '!') {
+                i++;
+                return !atom();
+            }
+            if (source[i] == '(') {
+                i++;
+                bool v = orExpr();
+                space();
+                if (i < source.size() && source[i] == ')') i++;
+                return v;
+            }
+            std::string name = word();
+            if (name.empty()) {
+                if (i < source.size() && source[i] == '"') {
+                    i++;
+                    while (i < source.size() && source[i] != '"') i++;
+                    i++;
+                }
+                return false;
+            }
+            size_t save = i;
+            space();
+            if (i < source.size() && (source[i] == '>' || source[i] == '<' || source.compare(i, 2, "==") == 0 || source.compare(i, 2, "!=") == 0)) {
+                bool less = source[i] == '<' || source.compare(i, 2, "!=") == 0;
+                while (i < source.size() && (source[i] == '>' || source[i] == '<' || source[i] == '=' || source[i] == '!')) i++;
+                atom();
+                return !less;
+            }
+            i = save;
+            return name == "true" || defined.count(name) > 0;
+        };
+        std::function<bool()> andExpr = [&]() -> bool {
+            bool v = atom();
+            for (;;) {
+                size_t save = i;
+                space();
+                if (source.compare(i, 2, "&&") != 0) {
+                    i = save;
+                    return v;
+                }
+                i += 2;
+                bool rhs = atom();
+                v = v && rhs;
+            }
+        };
+        orExpr = [&]() -> bool {
+            bool v = andExpr();
+            for (;;) {
+                size_t save = i;
+                space();
+                if (source.compare(i, 2, "||") != 0) {
+                    i = save;
+                    return v;
+                }
+                i += 2;
+                bool rhs = andExpr();
+                v = v || rhs;
+            }
+        };
+        value = atom();
+    };
+    while (i < source.size()) {
+        char c = source[i];
+        size_t start = i;
+        if (c == '"' || c == '\'') {
+            i++;
+            while (i < source.size() && source[i] != c) i += source[i] == '\\' ? 2 : 1;
+            i = std::min(i + 1, source.size());
+            if (!active()) blank(start, i);
+            continue;
+        }
+        if (c == '/' && i + 1 < source.size() && (source[i + 1] == '/' || source[i + 1] == '*')) {
+            if (source[i + 1] == '/') {
+                while (i < source.size() && source[i] != '\n') i++;
+            } else {
+                size_t end = source.find("*/", i + 2);
+                i = end == std::string::npos ? source.size() : end + 2;
+            }
+            if (!active()) blank(start, i);
+            continue;
+        }
+        if (c == '#' && i + 1 < source.size() && std::isalpha(static_cast<unsigned char>(source[i + 1]))) {
+            i++;
+            size_t w = i;
+            while (i < source.size() && std::isalpha(static_cast<unsigned char>(source[i]))) i++;
+            std::string name = source.substr(w, i - w);
+            if (name == "if") {
+                bool value = false;
+                bool parent = active();
+                condition(value);
+                stack.push_back({parent, value, parent && value});
+            } else if (name == "elseif" || name == "else") {
+                bool value = true;
+                if (name == "elseif") condition(value);
+                if (!stack.empty()) {
+                    Frame& f = stack.back();
+                    f.on = f.parent && !f.taken && value;
+                    f.taken = f.taken || value;
+                }
+            } else if (name == "end") {
+                if (!stack.empty()) stack.pop_back();
+            } else {
+                while (i < source.size() && source[i] != '\n') i++;
+            }
+            blank(start, i);
+            continue;
+        }
+        if (!active() && c != '\n') out[i] = ' ';
+        i++;
+    }
+    return out;
+}
 
 Val lua(const std::string& code, int prec = P_ATOM) {
     Val v;
@@ -206,6 +437,12 @@ struct Sym {
     bool text = false;
     std::string kind;
     std::string extra;
+    std::string elem;
+    bool hx = false;
+    bool shader = false;
+    bool num = false;
+    std::string dead;
+    std::shared_ptr<Val> bound;
 };
 
 struct Out {
@@ -286,6 +523,7 @@ public:
         build();
         result.ok = true;
         result.source = assemble();
+        reportDead();
         result.kind = kind_;
         result.className = className_;
         result.targetId = targetId_;
@@ -323,6 +561,8 @@ private:
     std::vector<std::map<std::string, Sym>> scopes_;
     std::set<std::string> helpers_;
     std::set<std::string> varModeFields_;
+    std::map<std::string, int> creations_;
+    std::vector<std::string> animations_;
     std::set<std::string> usedTags_;
 
     std::map<std::string, Callback> callbacks_;
@@ -341,12 +581,28 @@ private:
     std::vector<bool> continueUsed_;
     std::map<std::string, std::string> eventMap_;
     std::string eventKind_;
+    std::string eventCall_;
     int mustPress_ = -1;
     std::map<std::string, int> valueIndex_;
+    std::set<std::string> spriteMethods_;
+    std::set<std::string> spriteNames_;
+    std::map<std::string, std::string> deadWhy_;
+    std::map<std::string, int> deadUses_;
+    std::set<std::string> registered_;
+    bool bridge_ = false;
+    bool numTweens_ = false;
+    bool shaderTweens_ = false;
+    bool sounds_ = false;
+    bool layered_ = false;
+    bool tweenUpdates_ = false;
+    bool tweenStarts_ = false;
+    bool adjust_ = false;
     bool tweens_ = false;
     bool tweenEvents_ = false;
     bool timers_ = false;
     bool usesSelf_ = false;
+    bool nullCheck_ = false;
+    bool inHeld_ = false;
     std::map<std::string, std::string> zIndex_;
 
     static std::string baseName(const std::string& file) {
@@ -390,6 +646,8 @@ private:
             return "character";
         return "other";
     }
+
+    bool self() const { return kind_ == "character" || (codename_ && opt_.character); }
 
     std::string detectTarget() {
         for (const HxMember& m : script_.members) {
@@ -454,29 +712,173 @@ private:
         for (size_t i = 0; i < schemaNames_.size(); i++) valueIndex_[schemaNames_[i]] = static_cast<int>(i);
     }
 
+    std::string missingClass(const std::string& rawName) const {
+        std::string base = rawName.substr(0, rawName.find('<'));
+        std::string name = lastSegment(base);
+        if (name.empty() || !std::isupper(static_cast<unsigned char>(name[0]))) return "";
+        if (name == className_ || name == "FullScreenScaleMode") return "";
+        std::string path = base.find('.') == std::string::npos ? "" : base;
+        if (path.empty()) {
+            auto it = imports_.find(name);
+            if (it != imports_.end()) path = it->second;
+        }
+        if (codename_ && (name == "FunkinSprite" || name == "FunkinText" || name == "FunkinShader" || name == "CustomShader")) return "";
+        if (!path.empty()) return missingPath(path) ? name : "";
+        if (kHaxeGlobals.count(name) || kHaxePaths.count(name)) return "";
+        static const std::set<std::string> known = {"FunkinSprite", "FunkinSound", "FunkinText", "FlxAxes", "FlxTweenType", "CountdownStep", "Preferences",
+            "Options", "VideoCutscene", "Save", "Constants", "MathUtil", "Vector", "AdjustColorShader", "FlxSkewedSprite", "CustomShader", "FunkinShader",
+            "FlxTextBorderStyle", "FlxTextAlign", "FlxCameraFollowStyle", "BlendMode", "FlxKey", "FlxSave", "StringMap", "IntMap", "ObjectMap", "Function",
+            "NewPaths", "AssetPaths", "Assets", "HapticUtil", "FunkinMemory", "CharacterType", "WindowUtil", "Bopper", "SongTimeScriptEvent"};
+        if (known.count(name) || name.find("Event") != std::string::npos) return "";
+        return name;
+    }
+
+    std::string missingRoot(const HxPtr& n) const {
+        if (!n) return "";
+        if (n->k == HxK::New) return missingClass(n->s);
+        if (n->k == HxK::Ident) return missingClass(n->s);
+        if (n->k == HxK::Cast || n->k == HxK::Paren || n->k == HxK::Field || n->k == HxK::Call || n->k == HxK::Index) return missingRoot(n->a);
+        return "";
+    }
+
+    bool shaderName(const std::string& name) const {
+        std::string n = lastSegment(name.substr(0, name.find('<')));
+        return n == "AdjustColorShader" || n == "CustomShader" || n == "FunkinShader" || n == "FlxRuntimeShader" || n == "ErrorHandledRuntimeShader";
+    }
+
     static bool typeIsSprite(const std::string& type) {
         std::string t = lastSegment(type.substr(0, type.find('<')));
         return t == "FlxSprite" || t == "FunkinSprite" || t == "FlxText" || t == "BGSprite" || t == "FlxAnimate" || t == "FunkinText" ||
                t == "FlxSkewedSprite" || t == "Bopper";
     }
 
+    bool shaderFile(const HxPtr& n) const {
+        return n && n->k == HxK::Call && n->a && n->a->k == HxK::Field && n->a->s == "fromFile" && n->a->a && n->a->a->k == HxK::Ident && shaderName(n->a->a->s) &&
+               !n->list.empty();
+    }
+
+    static bool heldCall(const HxPtr& n) {
+        static const std::set<std::string> kinds = {"FlxGraphic", "BitmapData", "FlxAtlasFrames", "FlxFlicker"};
+        static const std::set<std::string> silent = {"stopFlickering", "isFlickering"};
+        return n && n->k == HxK::Call && n->a && n->a->k == HxK::Field && n->a->a && n->a->a->k == HxK::Ident && kinds.count(n->a->a->s) && !silent.count(n->a->s);
+    }
+
     bool isCreation(const HxPtr& n) {
         if (!n) return false;
+        if (heldCall(n)) return true;
+        if (shaderFile(n)) return true;
         if (n->k == HxK::Paren) return isCreation(n->a);
         if (n->k == HxK::New) {
             std::string t = lastSegment(n->s);
-            return t == "FlxSprite" || t == "FunkinSprite" || t == "FlxText" || t == "FlxSkewedSprite" || t == "BGSprite";
+            if (t == "FlxSprite" || t == "FunkinSprite" || t == "FlxText" || t == "FlxSkewedSprite" || t == "BGSprite") return true;
+            return !kPlainNew.count(t) && missingClass(n->s).empty();
         }
         if (n->k == HxK::Call && n->a && n->a->k == HxK::Field) {
             const HxPtr& callee = n->a;
             if (callee->a && callee->a->k == HxK::Ident && callee->a->s == "FunkinSprite") return true;
-            static const std::set<std::string> fluent = {"loadGraphic", "makeGraphic", "screenCenter", "loadFrames", "makeSolidColor"};
+            static const std::set<std::string> fluent = {"loadGraphic", "makeGraphic", "screenCenter", "loadFrames", "makeSolidColor", "loadSparrow",
+                "loadTexture", "loadTextureAtlas", "loadPacker", "loadSprite", "makeSolid"};
+            if (isLoadedSound(n)) return true;
             if (fluent.count(callee->s)) return isCreation(callee->a);
         }
         return false;
     }
 
+    bool isLoadedSound(const HxPtr& n) const {
+        if (!n || n->k != HxK::Call || !n->a || n->a->k != HxK::Field) return false;
+        const HxPtr& callee = n->a;
+        bool loader = callee->s == "load" || callee->s == "loadSound";
+        if (!loader || !callee->a) return false;
+        if (callee->a->k == HxK::Ident && callee->a->s == "FunkinSound") return true;
+        return callee->a->k == HxK::Field && callee->a->s == "sound" && callee->a->a && callee->a->a->k == HxK::Ident && callee->a->a->s == "FlxG";
+    }
+
+    bool heldCreation(const HxPtr& n) const {
+        if (!n) return false;
+        if (n->k == HxK::Paren) return heldCreation(n->a);
+        if (shaderFile(n) || heldCall(n)) return true;
+        if (isLoadedSound(n)) return true;
+        if (n->k == HxK::Call && n->a && n->a->k == HxK::Field) return heldCreation(n->a->a);
+        if (n->k != HxK::New) return false;
+        std::string t = lastSegment(n->s);
+        return t != "FlxSprite" && t != "FunkinSprite" && t != "FlxText" && t != "FlxSkewedSprite" && t != "BGSprite" && t != "FunkinText";
+    }
+
+    static bool givesCharacter(const HxPtr& n) {
+        if (n->k != HxK::Call || !n->a || (n->a->k != HxK::Field && n->a->k != HxK::Ident)) return false;
+        static const std::set<std::string> names = {"getBoyfriend", "getDad", "getGirlfriend", "getNamedProp"};
+        return names.count(n->a->s) > 0;
+    }
+
+    static std::string assignedName(const HxPtr& t) {
+        if (t->k == HxK::Ident) return t->s;
+        if (t->k == HxK::Field && t->a && t->a->k == HxK::This) return t->s;
+        return "";
+    }
+
+    void findSprites(const std::vector<HxPtr>& code) {
+        for (const HxPtr& root : code) walk(root, [&](const HxPtr& n) {
+            if (n->k == HxK::Field && n->a && n->a->k == HxK::Ident && kSpriteMembers.count(n->s)) spriteNames_.insert(n->a->s);
+            if (n->k == HxK::Call && n->a && n->a->k == HxK::Field && n->a->a && n->a->a->k == HxK::Ident && !n->list.empty() && n->list[0]->k == HxK::Ident) {
+                const std::string& owner = n->a->a->s;
+                const std::string& name = n->a->s;
+                if (owner == "FlxTween" && (name == "tween" || name == "cancelTweensOf" || name == "angle")) spriteNames_.insert(n->list[0]->s);
+                if (owner == "FlxTween" && name == "color" && n->list.size() > 3) spriteNames_.insert(n->list[0]->s);
+            }
+            if (n->k == HxK::Call && n->a && n->a->k == HxK::Ident && n->a->s == "add" && !n->list.empty() && n->list[0]->k == HxK::Ident)
+                spriteNames_.insert(n->list[0]->s);
+        });
+    }
+
+    bool looksSprite(const std::string& name, const std::string& type) const {
+        if (!type.empty() && type != "Dynamic" && type != "Null<Dynamic>") return typeIsSprite(type) || typeIsHeld(type);
+        return spriteNames_.count(name) > 0;
+    }
+
+    static bool typeIsHeld(const std::string& type) {
+        std::string t = lastSegment(type.substr(0, type.find('<')));
+        if (t == "Null" && type.find('<') != std::string::npos) return typeIsSprite(type.substr(type.find('<') + 1, type.size() - type.find('<') - 2));
+        return t == "BaseCharacter" || t == "Character" || t == "FlxObject" || t == "FlxBasic" || t == "FlxCamera" || t == "FlxBackdrop" || t == "StageProp" ||
+               t == "FunkinBackdrop" || t == "FlxSpriteGroup" || t == "FlxTypedSpriteGroup" || t == "FlxGroup" || t == "FlxTypedGroup" || t == "FunkinCamera";
+    }
+
     void prepass() {
+        for (const HxMember& m : script_.members) if (m.isFunction) findSprites(m.body);
+        findSprites(script_.topLevel);
+        std::map<std::string, std::vector<HxPtr>> assigned;
+        walkMembers([&](const HxPtr& n) {
+            if (n->k == HxK::Assign && n->s == "=") {
+                std::string name = assignedName(n->a);
+                if (!name.empty()) assigned[name].push_back(n->b);
+            }
+        });
+        std::set<std::string> known;
+        for (const HxMember& m : script_.members) {
+            known.insert(m.name);
+            for (const HxParam& q : m.params) known.insert(q.name);
+        }
+        walkMembers([&](const HxPtr& n) {
+            if (n->k == HxK::Var || n->k == HxK::For) for (const std::string& name : n->names) known.insert(name);
+            for (const HxParam& q : n->params) known.insert(q.name);
+        });
+        if (kind_ != "character") {
+            for (const auto& a : assigned) {
+                if (known.count(a.first)) continue;
+                bool made = false;
+                for (const HxPtr& v : a.second) if (isCreation(v) || (v->k == HxK::Assign && isCreation(v->b))) made = true;
+                if (!made) continue;
+                HxMember m;
+                m.name = a.first;
+                script_.members.push_back(m);
+            }
+        }
+        std::set<std::string> looped;
+        walkMembers([&](const HxPtr& n) {
+            if (n->k != HxK::For && n->k != HxK::While && n->k != HxK::DoWhile) return;
+            walk(n, [&](const HxPtr& x) {
+                if (x->k == HxK::Assign && x->s == "=" && isCreation(x->b)) looped.insert(assignedName(x->a));
+            });
+        });
         std::map<std::string, int> plainAssign;
         walkMembers([&](const HxPtr& n) {
             if (n->k == HxK::Assign && n->s == "=") {
@@ -490,16 +892,56 @@ private:
         for (const HxMember& m : script_.members) {
             if (m.isFunction) {
                 methods_[m.name] = kPsychApi.count(m.name) || kLuaKeywords.count(m.name) ? "hx_" + m.name : m.name;
+                bool gives = typeIsSprite(m.type) || typeIsHeld(m.type);
+                std::set<std::string> made;
+                for (const HxPtr& s : m.body) walk(s, [&](const HxPtr& n) {
+                    if (n->k == HxK::Var) for (size_t i = 0; i < n->names.size(); i++) if (isCreation(n->list[i])) made.insert(n->names[i]);
+                    if (n->k == HxK::Return && n->a && m.type.empty() && (isCreation(n->a) || givesCharacter(n->a) || (n->a->k == HxK::Ident && made.count(n->a->s)))) gives = true;
+                });
+                if (gives) spriteMethods_.insert(m.name);
                 continue;
             }
             Sym s;
+            if (codename_ && !script_.hasClass && !self() && m.value && m.value->k == HxK::This) {
+                s.bound = std::make_shared<Val>(gameRoot());
+                fields_[m.name] = s;
+                continue;
+            }
             s.lua = safe(m.name);
             if (kPsychApi.count(s.lua)) s.lua = "hx_" + s.lua;
-            bool sprite = typeIsSprite(m.type) || isCreation(m.value);
+            std::vector<HxPtr> values = assigned[m.name];
+            if (m.value) values.push_back(m.value);
+            std::string gone = missingClass(m.type);
+            bool creates = false;
+            bool real = false;
+            bool held = false;
+            bool shader = shaderName(m.type);
+            for (const HxPtr& v : values) {
+                if (v->k == HxK::Null) continue;
+                std::string lost = missingRoot(v);
+                if (!lost.empty()) {
+                    gone = lost;
+                    continue;
+                }
+                if ((v->k == HxK::New && shaderName(v->s)) || shaderFile(v)) shader = true;
+                real = true;
+                if (isCreation(v)) creates = true;
+                if (heldCreation(v)) held = true;
+            }
+            creations_[m.name] = static_cast<int>(values.size());
+            if (!gone.empty() && !real && !m.isStatic) {
+                s.dead = gone;
+                fields_[m.name] = s;
+                fieldOrder_.push_back(m.name);
+                continue;
+            }
+            bool sprite = typeIsSprite(m.type) || creates || shader || (typeIsHeld(m.type) && held);
             if (sprite) {
+                s.hx = held || shader;
+                s.shader = shader;
                 s.spr = true;
                 s.text = lastSegment(m.type) == "FlxText" || (m.value && m.value->k == HxK::New && lastSegment(m.value->s) == "FlxText");
-                if (plainAssign.count(m.name)) {
+                if (plainAssign.count(m.name) || looped.count(m.name) || (values.empty() && !shader)) {
                     varModeFields_.insert(m.name);
                     s.lit = false;
                 } else {
@@ -513,6 +955,18 @@ private:
             fieldOrder_.push_back(m.name);
         }
         std::set<std::string> spriteLocals;
+        std::map<std::string, std::string> kinds;
+        auto kindOf = [](const HxPtr& start) {
+            HxPtr v = start;
+            while (v && v->k == HxK::Call && v->a && v->a->k == HxK::Field && v->a->s == "start") v = v->a->a;
+            if (v && v->k == HxK::New && lastSegment(v->s) == "FlxTimer") return std::string("timer");
+            if (v && v->k == HxK::Call && v->a && v->a->k == HxK::Field && v->a->a && v->a->a->k == HxK::Ident && v->a->a->s == "FlxTween") return std::string("tween");
+            return std::string();
+        };
+        walkMembers([&](const HxPtr& n) {
+            if (n->k != HxK::Var) return;
+            for (size_t i = 0; i < n->names.size(); i++) if (n->list[i] && !kindOf(n->list[i]).empty()) kinds[n->names[i]] = kindOf(n->list[i]);
+        });
         walkMembers([&](const HxPtr& n) {
             if (n->k == HxK::Var) {
                 for (size_t i = 0; i < n->names.size(); i++) if (isCreation(n->list[i]) || typeIsSprite(n->keys[i])) spriteLocals.insert(n->names[i]);
@@ -528,6 +982,9 @@ private:
                     if (spriteLocals.count(arg->s)) sprite = true;
                 }
                 auto f = fields_.find(n->a->a->s);
+                std::string kind = kindOf(arg);
+                if (arg->k == HxK::Ident && kinds.count(arg->s)) kind = kinds[arg->s];
+                if (!kind.empty() && f != fields_.end()) f->second.elem = kind;
                 if (sprite && f != fields_.end()) {
                     f->second.sprArr = true;
                     f->second.arr = true;
@@ -536,13 +993,28 @@ private:
         });
     }
 
+    static std::string defaultOf(const std::string& type) {
+        if (type == "Int" || type == "Float") return "0";
+        return type == "Bool" ? "false" : "";
+    }
+
     void applyType(Sym& s, const std::string& type, const HxPtr& value) {
         std::string base = lastSegment(type.substr(0, type.find('<')));
+        if (base == "Int" || base == "Float") s.num = true;
+        if (value && (value->k == HxK::Int || value->k == HxK::Float) && (type.empty() || s.num)) s.num = true;
         if (base == "String") s.str = true;
         if (base == "Array") {
             s.arr = true;
             size_t lt = type.find('<');
             if (lt != std::string::npos && typeIsSprite(type.substr(lt + 1))) s.sprArr = true;
+            if (lt != std::string::npos) {
+                std::string item = lastSegment(type.substr(lt + 1, type.size() - lt - 2));
+                if (item == "String") s.elem = "str";
+                if (item == "Int" || item == "Float") s.elem = "num";
+                if (item == "FlxTimer") s.elem = "timer";
+                if (item == "FlxTween") s.elem = "tween";
+                if (item == "FlxSound" || item == "FunkinSound") s.sprArr = true;
+            }
         }
         if (base == "Map" || base == "StringMap" || base == "IntMap" || base == "ObjectMap") s.map = true;
         if (base == "FlxTween") s.kind = "tween";
@@ -550,7 +1022,16 @@ private:
         if (base == "FlxSound" || base == "FunkinSound") s.kind = "sound";
         if (value) {
             if (value->k == HxK::Str) s.str = true;
-            if (value->k == HxK::ArrayLit) s.arr = true;
+            if (value->k == HxK::ArrayLit) {
+                s.arr = true;
+                bool words = !value->list.empty();
+                bool numbers = words;
+                for (const HxPtr& item : value->list) {
+                    if (item->k != HxK::Str) words = false;
+                    if (item->k != HxK::Int && item->k != HxK::Float) numbers = false;
+                }
+                if (s.elem.empty() && (words || numbers)) s.elem = words ? "str" : "num";
+            }
             if (value->k == HxK::MapLit) s.map = true;
             if (value->k == HxK::New && (lastSegment(value->s) == "Map" || lastSegment(value->s) == "StringMap" || lastSegment(value->s) == "IntMap")) s.map = true;
         }
@@ -572,12 +1053,26 @@ private:
         return s;
     }
 
+    std::string deadText(const std::string& what) const { return what + " doesn't exist in Psych"; }
+
+    void noteDead(const std::string& what) {
+        if (!deadUses_.count(what)) deadWhy_[what] = std::to_string(currentLine_);
+        deadUses_[what]++;
+    }
+
+    static Val deadVal(const std::string& what) {
+        Val v = lua("nil");
+        v.dead = what;
+        return v;
+    }
+
     void pushScope() { scopes_.emplace_back(); }
     void popScope() { scopes_.pop_back(); }
 
     std::string useHelper(const std::string& name) {
         helpers_.insert(name);
         if (name == "hx_contains" || name == "hx_lastIndexOf") helpers_.insert("hx_indexOf");
+        if (name == "hx_parseInt") helpers_.insert("hx_int");
         return name;
     }
 
@@ -664,6 +1159,8 @@ private:
         if (v.k == VK::Lua && v.spr) {
             Val o = objExpr(v.lua);
             o.text = v.text;
+            o.hx = v.hx;
+            o.shader = v.shader;
             return o;
         }
         return v;
@@ -674,12 +1171,14 @@ private:
         int p = P_ATOM;
         switch (v.k) {
             case VK::Lua:
+                if (!v.dead.empty()) throw Dropped{v.dead};
                 if (v.none) throw Unsupported{"this call has no value"};
                 s = v.lua;
                 p = v.prec;
                 break;
             case VK::Obj:
                 if (v.segs.size() == 1) s = tagExpr(v);
+                else if (v.segs.size() == 2 && v.segs[1].lit && v.segs[1].text == ".shader" && !nullCheck_) s = pathExpr(v);
                 else s = "getProperty(" + pathExpr(v) + ")";
                 break;
             case VK::Game:
@@ -693,6 +1192,7 @@ private:
             case VK::Ns:
                 throw Unsupported{v.cls + " can't be used as a value in Lua"};
             case VK::Event:
+                if (v.path.empty()) throw Dropped{"the event object"};
                 return eventRead(v, prec);
             case VK::Stage:
                 throw Unsupported{"the stage itself can't be used as a value in Lua"};
@@ -706,6 +1206,87 @@ private:
         std::string s = rd(v, P_ATOM);
         if (!s.empty() && (s[0] == '\'' || s[0] == '"' || s[0] == '{' || s.compare(0, 8, "function") == 0)) return "(" + s + ")";
         return s;
+    }
+
+    struct EventTree {
+        std::map<std::string, EventTree> nodes;
+        std::string value;
+    };
+
+    static std::string eventPath(const HxPtr& n, const std::string& param) {
+        if (n->k == HxK::Call) {
+            std::string inner = n->a && n->a->k == HxK::Field && n->list.empty() ? eventPath(n->a, param) : "";
+            return inner.empty() ? "" : inner + "()";
+        }
+        if (n->k != HxK::Field || !n->a) return "";
+        if (n->a->k == HxK::Ident && n->a->s == param) return n->s;
+        std::string inner = eventPath(n->a, param);
+        return inner.empty() ? "" : inner + "." + n->s;
+    }
+
+    static std::string eventTable(const EventTree& tree) {
+        std::string out;
+        for (const auto& node : tree.nodes) {
+            std::string key = node.first;
+            bool method = key.size() > 2 && key.compare(key.size() - 2, 2, "()") == 0;
+            if (method) key.resize(key.size() - 2);
+            if (!isIdent(key) || kLuaKeywords.count(key)) continue;
+            std::string value = node.second.nodes.empty() ? node.second.value : eventTable(node.second);
+            if (value.empty()) continue;
+            out += (out.empty() ? "" : ", ") + key + " = " + (method ? "function() return " + value + " end" : value);
+        }
+        return "{" + out + "}";
+    }
+
+    void eventPaths(const std::string& name, size_t index, std::set<std::string>& paths, std::set<std::string>& seen) {
+        if (!seen.insert(name + "#" + std::to_string(index)).second) return;
+        for (const HxMember& m : script_.members) {
+            if (!m.isFunction || m.name != name || index >= m.params.size()) continue;
+            const std::string& param = m.params[index].name;
+            for (const HxPtr& root : m.body) walk(root, [&](const HxPtr& n) {
+                std::string path = eventPath(n, param);
+                if (!path.empty()) paths.insert(path);
+                if (n->k == HxK::Call && n->a && n->a->k == HxK::Ident) {
+                    for (size_t i = 0; i < n->list.size(); i++) if (n->list[i]->k == HxK::Ident && n->list[i]->s == param) eventPaths(n->a->s, i, paths, seen);
+                }
+            });
+        }
+    }
+
+    std::string eventArg(const std::string& method, size_t index) {
+        std::set<std::string> paths;
+        std::set<std::string> seen;
+        eventPaths(method, index, paths, seen);
+        EventTree tree;
+        for (const std::string& path : paths) {
+            Val v = eventVal();
+            v.path = path;
+            std::string value;
+            try {
+                value = eventRead(v, 0);
+            } catch (const Dropped&) {
+                continue;
+            }
+            EventTree* node = &tree;
+            size_t start = 0;
+            for (;;) {
+                size_t dot = path.find('.', start);
+                node = &node->nodes[path.substr(start, dot == std::string::npos ? std::string::npos : dot - start)];
+                if (dot == std::string::npos) break;
+                start = dot + 1;
+            }
+            node->value = value;
+        }
+        return eventTable(tree);
+    }
+
+    std::string methodArgs(const std::string& method, const std::vector<HxPtr>& args) {
+        std::string out;
+        for (size_t i = 0; i < args.size(); i++) {
+            Val v = ev(args[i]);
+            out += (i ? ", " : "") + (v.k == VK::Event && v.path.empty() ? eventArg(method, i) : rd(v));
+        }
+        return out;
     }
 
     std::string argList(const std::vector<HxPtr>& args, size_t from = 0) {
@@ -779,7 +1360,14 @@ private:
         std::string head = dot == std::string::npos ? "" : path.substr(0, dot);
         field = dot == std::string::npos ? path : path.substr(dot + 1);
         if ((head == "eventData.value" || head == "value") && (eventKind_ == "event" || eventKind_ == "handle")) return valueRead(field, prec);
-        throw Unsupported{"event." + v.path + " has no Psych equivalent"};
+        if (eventKind_ == "note") {
+            auto hit = hitFields().find(path);
+            std::string note = hit != hitFields().end() ? hit->second : noteField(path);
+            if (path == "healthChange" && eventCall_ == "noteMiss") return "-getPropertyFromGroup('notes', id, 'missHealth')";
+            if (!note.empty()) return "getPropertyFromGroup('notes', id, " + luaStr(note) + ")";
+        }
+        if (path == "eventCanceled" || path == "cancelled" || path == "canceled") return "false";
+        throw Dropped{"event." + v.path};
     }
 
     std::string valueRead(const std::string& field, int prec) {
@@ -812,6 +1400,8 @@ private:
     }
 
     Val symVal(const Sym& s) {
+        if (!s.dead.empty()) return deadVal(s.dead);
+        if (s.bound) return *s.bound;
         if (s.kind == "event") return eventVal();
         if (s.kind == "self") return objExpr("hx_self");
         if (s.kind == "timerParam" || s.kind == "tweenParam") {
@@ -824,10 +1414,14 @@ private:
             if (s.lit) {
                 Val v = objLit(s.lua.substr(1, s.lua.size() - 2));
                 v.text = s.text;
+                v.hx = s.hx;
+                v.shader = s.shader;
                 return v;
             }
             Val v = objExpr(s.lua);
             v.text = s.text;
+            v.hx = s.hx;
+            v.shader = s.shader;
             return v;
         }
         Val v = lua(s.lua);
@@ -835,6 +1429,8 @@ private:
         v.arr = s.arr;
         v.map = s.map;
         v.sprArr = s.sprArr;
+        v.elem = s.elem;
+        v.isNum = s.num;
         v.tagKind = s.kind;
         return v;
     }
@@ -847,33 +1443,82 @@ private:
     Val global(const std::string& name, int line) {
         static const std::set<std::string> namespaces = {"FlxG", "Paths", "Math", "Std", "StringTools", "FlxTween", "FlxEase", "FlxTimer", "FlxColor",
             "FlxMath", "FunkinSprite", "FlxSprite", "FlxText", "Highscore", "FunkinSound", "FlxSound", "FlxAxes", "FlxTweenType", "CountdownStep",
-            "Reflect", "PlayState", "Conductor", "Preferences", "Options", "VideoCutscene", "Json", "Lambda", "Type", "FlxPoint", "Save"};
+            "Reflect", "PlayState", "Conductor", "Preferences", "Options", "VideoCutscene", "Json", "Lambda", "Type", "FlxPoint", "Save",
+            "FullScreenScaleMode", "Constants", "MathUtil", "CharacterType", "FlxTextBorderStyle", "FlxTextAlign", "BlendMode", "Assets", "WindowUtil"};
+        static const std::set<std::string> roots = {"funkin", "flixel", "openfl", "lime", "haxe"};
+        if (name == "__script__") return deadVal("the script object");
+        if (name == "vcamPoint") return deadVal("vcamPoint");
+        if (roots.count(name)) {
+            Val v = ns("path");
+            v.path = name;
+            return v;
+        }
         if (name == "Preferences" || name == "Options" || name == "ClientPrefs") return ns("prefs");
         if (namespaces.count(name)) return ns(name);
+        if (name == "currentStage" && kind_ == "character") {
+            Val v;
+            v.k = VK::Stage;
+            return v;
+        }
+        if (name == "controls") return ns("controls");
+        if (codename_ && !self()) {
+            Val adapted;
+            if (name != "currentVariation" && adaptGame(name, adapted)) return adapted;
+        }
+        if (self() && codename_ && !name.empty() && std::islower(static_cast<unsigned char>(name[0]))) {
+            static const std::set<std::string> outer = {"curBeat", "curStep", "curMeasure", "curSection", "curBeatFloat", "curStepFloat", "game", "SONG", "stage",
+                "boyfriend", "dad", "gf", "girlfriend", "camGame", "camHUD", "downscroll", "isStoryMode"};
+            if (!outer.count(name)) {
+                usesSelf_ = true;
+                return field(objExpr("hx_self"), name, line);
+            }
+        }
         if (codename_) {
             Val g = codenameGlobal(name);
             if (g.k != VK::Lua || !g.lua.empty()) return g;
         }
         if (kind_ == "stage" && (name == "camZoom" || name == "defaultCameraZoom")) return gameProp("defaultCamZoom");
-        if (kind_ == "character" && !name.empty() && std::islower(static_cast<unsigned char>(name[0]))) {
+        if (self() && !name.empty() && std::islower(static_cast<unsigned char>(name[0]))) {
             usesSelf_ = true;
             Val self = objExpr("hx_self");
             return field(self, name, line);
         }
         if (opt_.stageProps.count(name)) return objLit(name);
+        std::string gone = missingClass(name);
+        if (!gone.empty()) return deadVal(gone);
         std::string imp = importOf(name);
-        if (!imp.empty()) return clsVal(psychClass(imp));
+        if (!imp.empty()) {
+            std::string alias = lastSegment(imp);
+            if (alias != name && namespaces.count(alias)) return ns(alias);
+            return clsVal(psychClass(imp));
+        }
+        auto known = kHaxePaths.find(name);
+        if (known != kHaxePaths.end()) return clsVal(known->second);
         if (!name.empty() && std::isupper(static_cast<unsigned char>(name[0]))) throw Unsupported{"class " + name + " has no Lua equivalent"};
+        if ((kind_ == "stage" || kind_ == "song" || kind_ == "module") && name == "instance") return gameRoot();
+        if (name == "currentStage") {
+            Val v;
+            v.k = VK::Stage;
+            return v;
+        }
         issue(line, "\"" + name + "\" is not declared in this script; it is read as a Lua global.");
         return lua(safe(name));
     }
 
     static std::string psychClass(const std::string& path) {
-        static const std::map<std::string, std::string> renames = {{"funkin.play.PlayState", "states.PlayState"}, {"funkin.Conductor", "backend.Conductor"},
+        static const std::map<std::string, std::string> renames = {{"funkin.play.PlayState", "states.PlayState"},
+            {"funkin.play.GameOverSubState", "substates.GameOverSubstate"}, {"funkin.game.GameOverSubstate", "substates.GameOverSubstate"},
+            {"funkin.play.PauseSubState", "substates.PauseSubState"}, {"funkin.menus.PauseSubState", "substates.PauseSubState"}, {"funkin.Conductor", "backend.Conductor"},
             {"funkin.Paths", "backend.Paths"}, {"funkin.graphics.FunkinSprite", "flixel.FlxSprite"}, {"funkin.Preferences", "backend.ClientPrefs"},
-            {"funkin.backend.system.Conductor", "backend.Conductor"}, {"funkin.game.PlayState", "states.PlayState"}};
+            {"funkin.backend.system.Conductor", "backend.Conductor"}, {"funkin.game.PlayState", "states.PlayState"},
+            {"funkin.assets.Paths", "backend.Paths"}, {"funkin.backend.assets.Paths", "backend.Paths"}, {"funkin.backend.utils.CoolUtil", "backend.CoolUtil"}};
         auto it = renames.find(path);
-        return it == renames.end() ? path : it->second;
+        if (it != renames.end()) return it->second;
+        if (path.compare(0, 7, "funkin.") == 0) {
+            auto known = kHaxePaths.find(lastSegment(path));
+            if (known != kHaxePaths.end()) return known->second;
+        }
+        return path;
     }
 
     Val codenameGlobal(const std::string& name) {
@@ -899,6 +1544,8 @@ private:
     }
 
     Val gameField(const Val&, const std::string& name) {
+        Val adapted;
+        if (adaptGame(name, adapted)) return adapted;
         static const std::map<std::string, std::string> objects = {{"camGame", "camGame"}, {"camHUD", "camHUD"}, {"camCutscene", "camOther"},
             {"camOther", "camOther"}, {"iconP1", "iconP1"}, {"iconP2", "iconP2"}, {"healthBar", "healthBar"}, {"healthBarBG", "healthBar.bg"},
             {"scoreText", "scoreTxt"}, {"scoreTxt", "scoreTxt"}, {"timeBar", "timeBar"}, {"timeTxt", "timeTxt"}, {"botplayTxt", "botplayTxt"},
@@ -946,8 +1593,64 @@ private:
         return v;
     }
 
+    static Val constant(const std::string& name) {
+        static const std::map<std::string, double> numbers = {{"PIXEL_ART_SCALE", 6}, {"HEALTH_MAX", 2}, {"HEALTH_MIN", 0}, {"HEALTH_STARTING", 1},
+            {"MS_PER_SEC", 1000}, {"SECS_PER_MIN", 60}, {"STEPS_PER_BEAT", 4}, {"DEFAULT_BOP_INTENSITY", 1.015}, {"DEFAULT_ZOOM_RATE", 4},
+            {"DEFAULT_ZOOM_OFFSET", 0}, {"DEFAULT_BPM", 100}, {"DEFAULT_SCROLLSPEED", 1}, {"PIXELS_PER_MS", 0.45}, {"HIT_WINDOW_MS", 160},
+            {"COUNTDOWN_VOLUME", 0.6}, {"STRUMLINE_X_OFFSET", 48}, {"STRUMLINE_Y_OFFSET", 24}, {"DEFAULT_CAMERA_FOLLOW_RATE", 0.04},
+            {"GHOST_TAP_DELAY", 0.375}, {"HEALTH_MISS_PENALTY", -0.08}, {"HEALTH_GHOST_MISS_PENALTY", -0.08}, {"DEFAULT_TIME_SIGNATURE_NUM", 4},
+            {"DEFAULT_TIME_SIGNATURE_DEN", 4}, {"DEFAULT_PROP_RATE", 1}, {"MIN_PER_HOUR", 60}, {"SECS_PER_HOUR", 3600}, {"US_PER_MS", 1000}};
+        static const std::map<std::string, std::string> texts = {{"DEFAULT_DIFFICULTY", "normal"}, {"DEFAULT_CHARACTER", "bf"}, {"DEFAULT_VARIATION", "default"},
+            {"DEFAULT_STAGE", "mainStage"}, {"DEFAULT_NOTE_STYLE", "funkin"}, {"DEFAULT_PIXEL_NOTE_STYLE", "pixel"}, {"DEFAULT_HEALTH_ICON", "face"},
+            {"DEFAULT_SONG", "tutorial"}, {"DEFAULT_LEVEL", "tutorial"}, {"ANIMATION_HOLD_SUFFIX", "-hold"}, {"ANIMATION_END_SUFFIX", "-end"},
+            {"EXT_SOUND", "ogg"}, {"EXT_VIDEO", "mp4"}, {"EXT_IMAGE", "png"}, {"EXT_DATA", "json"}};
+        auto n = numbers.find(name);
+        if (n != numbers.end()) return numVal(numText(n->second), n->second < 0 ? P_UN : P_ATOM);
+        auto t = texts.find(name);
+        if (t != texts.end()) return strVal(luaStr(t->second));
+        if (name == "CENSOR_EXPLETIVES") return lua("false");
+        Val list;
+        if (name == "DEFAULT_DIFFICULTY_LIST") list = lua("{'easy', 'normal', 'hard'}");
+        else if (name == "DEFAULT_DIFFICULTY_LIST_ERECT") list = lua("{'erect', 'nightmare'}");
+        else if (name == "DEFAULT_DIFFICULTY_LIST_FULL") list = lua("{'easy', 'normal', 'hard', 'erect', 'nightmare'}");
+        else if (name == "DEFAULT_VARIATION_LIST") list = lua("{'default', 'erect', 'pico', 'bf'}");
+        else return deadVal("Constants." + name);
+        list.arr = true;
+        return list;
+    }
+
+    static std::string lowerText(std::string text) {
+        std::transform(text.begin(), text.end(), text.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return text;
+    }
+
     Val nsField(const Val& base, const std::string& name, int line) {
+        if (base.cls == "zero") return numVal("0");
+        if (base.cls == "one") return numVal("1");
+        if (base.cls == "FullScreenScaleMode") return ns(name.find("cale") != std::string::npos ? "one" : "zero");
+        if (base.cls == "controls") return controlField(name);
+        if (base.cls.compare(0, 10, "strumline:") == 0) return strumlineField(base.cls.substr(10), name);
+        if (base.cls.compare(0, 6, "atlas:") == 0) {
+            if (name == "frameRate") return numVal("getProperty(" + luaStr(base.cls.substr(6) + ".anim.framerate") + ")");
+            return deadVal("sprite.library");
+        }
+        if (base.cls == "cnestage" && (name == "stageName" || name == "stageFile")) return strVal("curStage");
         const std::string& n = base.cls;
+        if (n == "path") {
+            std::string path = base.path + "." + name;
+            if (!std::isupper(static_cast<unsigned char>(name[0]))) {
+                Val v = ns("path");
+                v.path = path;
+                return v;
+            }
+            if (missingPath(path)) return deadVal(name);
+            imports_[name] = path;
+            return global(name, line);
+        }
+        if (n == "Constants") return constant(name);
+        if (n == "FlxTextBorderStyle" || n == "FlxTextAlign" || n == "BlendMode") return strVal(luaStr(lowerText(name)));
+        if (n == "CharacterType") return strVal(luaStr(name));
+        if (n == "Save") return deadVal("Save");
         if (n == "PlayState") {
             if (name == "instance") return gameRoot();
             if (name == "SONG") return ns("song");
@@ -1022,6 +1725,10 @@ private:
             throw Unsupported{"Highscore." + name + " has no Lua equivalent"};
         }
         if (n == "tallies") {
+            if (name == "sick" || name == "good" || name == "bad" || name == "shit") {
+                static const std::map<std::string, std::string> order = {{"sick", "0"}, {"good", "1"}, {"bad", "2"}, {"shit", "3"}};
+                return numVal("getPropertyFromGroup('ratingsData', " + order.at(name) + ", 'hits')");
+            }
             if (name == "missed") return numVal("getProperty('songMisses')");
             if (name == "combo") return numVal("getProperty('combo')");
             if (name == "totalNotesHit") return numVal("getProperty('songHits')");
@@ -1033,7 +1740,11 @@ private:
             if (name == "meta") return ns("song");
             if (name == "bpm") return numVal("bpm");
             if (name == "stage") return strVal("curStage");
-            throw Unsupported{"song." + name + " has no Lua equivalent"};
+            static const std::set<std::string> kept = {"speed", "player1", "player2", "gfVersion", "needsVoices", "arrowSkin", "splashSkin"};
+            if (!kept.count(name)) return deadVal("song." + name);
+            Val v = clsVal("states.PlayState");
+            v.segs.push_back({true, ".SONG." + name});
+            return v;
         }
         if (n == "timerParam") {
             size_t a = base.path.find('|');
@@ -1047,6 +1758,11 @@ private:
             if (name == "loops") return numVal(loops);
             throw Unsupported{"timer." + name + " has no Lua equivalent"};
         }
+        if (n == "tweenParam") {
+            if (name == "percent" || name == "scale" || name == "duration" || name == "executions") return numVal("getProperty(" + base.lua + " .. " + luaStr("." + name) + ")");
+            if (name == "finished" || name == "active" || name == "backward") return lua("getProperty(" + base.lua + " .. " + luaStr("." + name) + ")");
+            throw Unsupported{"tween." + name + " has no Lua equivalent"};
+        }
         (void)line;
         throw Unsupported{n + "." + name + " has no Lua equivalent"};
     }
@@ -1055,10 +1771,11 @@ private:
         static const std::map<std::string, std::string> globals = {{"downscroll", "downscroll"}, {"downScroll", "downscroll"},
             {"middlescroll", "middlescroll"}, {"middleScroll", "middlescroll"}, {"flashingLights", "flashingLights"}, {"flashing", "flashingLights"},
             {"lowQuality", "lowQuality"}, {"ghostTapping", "ghostTapping"}, {"zoomCamera", "cameraZoomOnBeat"}, {"camZoomOnBeat", "cameraZoomOnBeat"},
-            {"shaders", "shadersEnabled"}, {"hideHud", "hideHud"}, {"framerate", "framerate"}, {"noteOffset", "noteOffset"}};
+            {"shaders", "shadersEnabled"}, {"gameplayShaders", "shadersEnabled"}, {"lowMemoryMode", "lowQuality"}, {"hideHud", "hideHud"}, {"framerate", "framerate"}, {"noteOffset", "noteOffset"}};
         auto it = globals.find(name);
         if (it != globals.end()) return lua(it->second);
         if (name == "naughtyness") return lua("true");
+        if (name == "week6PixelPerfect" || name == "subtitles") return lua("false");
         Val v = clsVal("backend.ClientPrefs");
         v.segs.push_back({true, ".data." + name});
         return v;
@@ -1075,13 +1792,120 @@ private:
         return v;
     }
 
+    static Val readonly(const std::string& name, Val v) {
+        v.path = "readonly:" + name;
+        return v;
+    }
+
+    std::string layerKey(const Val& owner) {
+        std::string lit = literalTag(owner);
+        if (lit == "boyfriend" || lit == "dad" || lit == "gf") return luaStr(lit + "Group");
+        if (!owner.segs[0].lit && owner.segs[0].text == "hx_self") return "hx_self .. 'Group'";
+        return tagExpr(owner);
+    }
+
+    bool adaptObj(const Val& base, const std::string& name, Val& out) {
+        if (base.segs.size() != 1 || base.shader) return false;
+        std::string tag = tagExpr(base);
+        std::string lit = literalTag(base);
+        bool own = !base.segs[0].lit && base.segs[0].text == "hx_self";
+        if (name == "debug" && own) out = lua("false");
+        else if (name == "currentStage" && own) out.k = VK::Stage;
+        else if (name == "globalOffset" || name == "globalOffsets") out = ns("zero");
+        else if (name == "originalPosition") out = base;
+        else if (name == "zIndex") {
+            useHelper("hx_refresh");
+            out = numVal("(hx_z[" + layerKey(base) + "] or 0)");
+            out.path = "layer:" + layerKey(base);
+        } else if (name == "cameraFocusPoint") out = lua(useHelper("hx_cameraPoint") + "(" + tag + ")");
+        else if (name == "characterType") out = readonly(name, strVal(useHelper("hx_characterType") + "(" + tag + ")"));
+        else if (name == "useRenderTexture" || name == "ignoreExclusionPref" || name == "trainPassing") out = deadVal("sprite." + name);
+        else if (name == "library" && !lit.empty()) out = ns("atlas:" + lit);
+        else if (name == "library") out = deadVal("sprite.library");
+        else if (lit == "vocals" && name == "playerVolume") { out = objLit("vocals"); out.segs.push_back({true, ".volume"}); }
+        else if (lit == "vocals" && name == "opponentVolume") { out = objLit("opponentVocals"); out.segs.push_back({true, ".volume"}); }
+        else return false;
+        return true;
+    }
+
+    bool adaptGame(const std::string& name, Val& out) {
+        static const std::map<std::string, std::string> gameOver = {{"gameOverSong", "loopSoundName"}, {"lossSFX", "deathSoundName"},
+            {"retrySFX", "endSoundName"}};
+        auto over = gameOver.find(name);
+        if (codename_ && over != gameOver.end()) {
+            out = clsVal("substates.GameOverSubstate");
+            out.segs.push_back({true, over->second});
+        } else if (name == "isChartingMode" || (codename_ && name == "chartingMode")) {
+            out = clsVal("states.PlayState");
+            out.segs.push_back({true, "chartingMode"});
+        } else if (name == "gameplayState") out = gameRoot();
+        else if (name == "allowPause") out = gameProp("canPause");
+        else if (name == "isPlayerDying") out = gameProp("isDead");
+        else if (name == "isPracticeMode") out = gameProp("practiceMode");
+        else if (name == "daPixelZoom") {
+            out = clsVal("states.PlayState");
+            out.segs.push_back({true, name});
+        } else if (name == "seenCutscene") out = lua("seenCutscene");
+        else if (name == "isMinimalMode") out = readonly(name, lua("false"));
+        else if (name == "currentVariation") out = readonly(name, strVal(useHelper("hx_variation") + "()"));
+        else if (name == "curCameraTarget" && codename_) out = readonly(name, numVal("(mustHitSection and 1 or 0)"));
+        else if (name == "playCutscenes" && codename_) out = readonly(name, lua("isStoryMode"));
+        else if (name == "controls") out = ns("controls");
+        else if (name == "opponentStrumline") out = ns("strumline:opponentStrums");
+        else if (name == "playerStrumline") out = ns("strumline:playerStrums");
+        else if (name == "disableKeys" || name == "subtitles" || name == "justUnpaused" || (codename_ && (name == "maxCamZoom" || name == "enableCameraHacks" || name == "scripts" || name == "enablePixelUI" || name == "strumLines")))
+            out = deadVal("PlayState." + name);
+        else return false;
+        return true;
+    }
+
+    Val strumlineField(const std::string& group, const std::string& name) {
+        if (name == "members" || name == "strumlineNotes" || name == "visible" || name == "length" || name == "notes") {
+            Val v = objLit(name == "notes" ? "notes" : group);
+            if (name != "strumlineNotes" && name != "notes") v.segs.push_back({true, "." + name});
+            return v;
+        }
+        if (name == "width") return numVal("448");
+        if (name == "height") return numVal("112");
+        if (name == "x" || name == "y" || name == "alpha") {
+            Val v = numVal("getPropertyFromGroup(" + luaStr(group) + ", 0, " + luaStr(name) + ")");
+            v.path = "strum:" + name;
+            v.cls = group;
+            return v;
+        }
+        return deadVal("strumline." + name);
+    }
+
+    Val controlField(const std::string& raw) {
+        std::string name = lowerText(raw);
+        std::string call = "keyPressed(";
+        if (name.size() > 2 && name.compare(name.size() - 2, 2, "_p") == 0) {
+            call = "keyJustPressed(";
+            name.resize(name.size() - 2);
+        } else if (name.size() > 2 && name.compare(name.size() - 2, 2, "_r") == 0) {
+            call = "keyReleased(";
+            name.resize(name.size() - 2);
+        }
+        static const std::set<std::string> taps = {"accept", "back", "pause", "reset", "cutscene_next", "cutscene_advance"};
+        if (taps.count(name)) call = "keyJustPressed(";
+        if (name == "cutscene_next" || name == "cutscene_advance") name = "accept";
+        if (name.compare(0, 5, "note_") == 0) name = name.substr(5);
+        else if (codename_ && (name == "left" || name == "right" || name == "up" || name == "down")) name = "ui_" + name;
+        return callVal(call + luaStr(name) + ")");
+    }
+
     Val field(const Val& rawBase, const std::string& name, int line) {
         Val base = asObj(rawBase);
         switch (base.k) {
             case VK::Lua: {
+                if (!base.dead.empty()) return base;
                 if (name == "length") {
                     Val v = numVal("#" + rd(base, P_UN), P_UN);
                     return v;
+                }
+                if (base.tagKind == "timer" || base.tagKind == "tween") {
+                    if (name == "finished" && base.tagKind == "timer") return lua("(getProperty(" + prefix(base) + " .. '.finished') ~= false)");
+                    return deadVal(base.tagKind + "." + name);
                 }
                 if (base.tagKind == "sound") {
                     if (name == "volume") return numVal("getSoundVolume(" + rd(base) + ")");
@@ -1092,9 +1916,26 @@ private:
             }
             case VK::Obj: {
                 Val v = base;
+                Val adapted;
+                if (adaptObj(base, name, adapted)) return adapted;
                 std::string f = name;
+                if (base.segs.size() == 1 && f == "danceEvery") f = "danceEveryNumBeats";
+                if (base.segs.size() == 1 && f == "hasDanced") f = "danced";
                 if (f == "characterId") f = "curCharacter";
                 if (f == "singTimeSteps") f = "singDuration";
+                if (base.shader && base.segs.size() == 1 && f != "data") return shaderRead(base, f);
+                if (base.shader && !base.path.empty() && base.path != "data" && f == "value") return base;
+                if (base.shader && f != "data") {
+                    Val v = base;
+                    v.path = f;
+                    return v;
+                }
+                if (base.shader) {
+                    Val v = base;
+                    v.path = "data";
+                    v.segs.push_back({true, ".data"});
+                    return v;
+                }
                 v.segs.push_back({true, "." + f});
                 return v;
             }
@@ -1106,6 +1947,21 @@ private:
                     return v;
                 }
             case VK::Cls: {
+                if (base.segs.empty()) {
+                    static const std::set<std::string> suffixes = {"musicSuffix", "blueBallSuffix", "animationSuffix", "script"};
+                    std::string owner = lastSegment(base.cls);
+                    if ((owner == "GameOverSubstate" || owner == "PauseSubState") && suffixes.count(name)) {
+                        static const std::map<std::string, std::string> sources = {{"GameOverSubstate.blueBallSuffix", "deathSoundName'), 13)"},
+                            {"GameOverSubstate.musicSuffix", "loopSoundName'), 9)"}, {"PauseSubState.musicSuffix", "songName') or 'breakfast', 10)"}};
+                        auto source = sources.find(owner + "." + name);
+                        Val v = strVal(source == sources.end() ? "''" : "string.sub(getPropertyFromClass(" + luaStr(base.cls) + ", '" + source->second);
+                        v.path = "suffix:" + owner + "." + name;
+                        return v;
+                    }
+                    if (owner == "HapticUtil") return lua("false");
+                }
+                static const std::set<std::string> gone = {"mustNotExit", "hasPlayedDeathQuote", "smoothTransitionData"};
+                if (gone.count(name)) return deadVal(lastSegment(base.cls) + "." + name);
                 Val v = base;
                 v.segs.push_back({true, "." + name});
                 return v;
@@ -1121,6 +1977,31 @@ private:
                 throw Unsupported{"stage." + name + " has no Lua equivalent"};
         }
         return base;
+    }
+
+    static std::string member(const std::string& tag, const std::string& name) {
+        return quoted(tag) ? luaStr(tag.substr(1, tag.size() - 2) + "." + name) : tag + " .. " + luaStr("." + name);
+    }
+
+    Val shaderRead(const Val& base, const std::string& name) {
+        Val v = numVal("callMethod(" + member(tagExpr(base), "getFloat") + ", {" + luaStr(name) + "})");
+        v.path = "shader:" + name;
+        v.cls = tagExpr(base);
+        return v;
+    }
+
+    std::string shaderWrite(const std::string& tag, const std::string& name, const Val& value) {
+        std::string code = rd(value);
+        std::string setter = code == "true" || code == "false" ? "setBool" : value.arr || (!code.empty() && code[0] == '{') ? "setFloatArray" : "setFloat";
+        return "callMethod(" + member(tag, setter) + ", {" + luaStr(name) + ", " + code + "})";
+    }
+
+    std::string objArg(const Val& v) {
+        if (v.k == VK::Obj || v.k == VK::Game) {
+            if (v.segs.empty()) throw Unsupported{"PlayState itself can't be passed around in Lua"};
+            return "instanceArg(" + (v.k == VK::Obj && v.segs.size() == 1 ? tagExpr(v) : pathExpr(v)) + ")";
+        }
+        return rd(v);
     }
 
     Val ev(const HxPtr& n) {
@@ -1143,7 +2024,7 @@ private:
             case HxK::Regex: throw Unsupported{"regular expressions have no Lua equivalent"};
             case HxK::Ident: return ident(n->s, n->line);
             case HxK::This:
-                if (kind_ == "character") {
+                if (self()) {
                     usesSelf_ = true;
                     return objExpr("hx_self");
                 }
@@ -1152,8 +2033,14 @@ private:
                     v.k = VK::Stage;
                     return v;
                 }
+                if (codename_ && !script_.hasClass) return gameRoot();
                 throw Unsupported{"\"this\" can't be passed around in Lua"};
-            case HxK::Super: throw Unsupported{"super has no Lua equivalent"};
+            case HxK::Super:
+                if (self()) {
+                    usesSelf_ = true;
+                    return objExpr("hx_self");
+                }
+                throw Unsupported{"super has no Lua equivalent"};
             case HxK::Field: {
                 if (n->a->k == HxK::This) {
                     auto f = fields_.find(n->s);
@@ -1162,7 +2049,7 @@ private:
                     if (m != methods_.end()) return lua(m->second);
                     return global(n->s, n->line);
                 }
-                if (n->a->k == HxK::Ident && n->a->s == "FlxG" && n->s == "save") throw Unsupported{"FlxG.save has no Lua equivalent"};
+                if (n->a->k == HxK::Ident && n->a->s == "FlxG" && n->s == "save") throw Dropped{"FlxG.save"};
                 return field(ev(n->a), n->s, n->line);
             }
             case HxK::Call: return call(n);
@@ -1174,14 +2061,20 @@ private:
             case HxK::Assign: return assignExpr(n);
             case HxK::Ternary: {
                 std::string c = L(n->a, P_AND);
+                if (c == "true" || c == "(true)") return ev(n->b);
+                if (c == "false" || c == "(false)") return ev(n->c);
                 Val b = ev(n->b);
                 Val e = ev(n->c);
                 std::string bs = rd(b, P_AND);
                 std::string es = rd(e, P_OR + 1);
                 Val v;
-                if (bs == "nil" || bs == "false") v = lua("(function() if " + L(n->a) + " then return " + rd(b) + " end return " + rd(e) + " end)()");
+                bool truthy = b.isNum || b.str || b.arr || b.map || bs == "true" || (b.k == VK::Obj && b.segs.size() == 1) || (!bs.empty() && bs[0] == '{');
+                if (!truthy) v = lua("(function() if " + L(n->a) + " then return " + rd(b) + " end return " + rd(e) + " end)()");
                 else v = lua(c + " and " + bs + " or " + es, P_OR);
                 v.str = b.str && e.str;
+                v.isNum = b.isNum && e.isNum;
+                v.arr = b.arr && e.arr;
+                if (b.k == VK::Obj && b.segs.size() == 1 && (e.k == VK::Obj || es == "nil")) v.spr = true;
                 return v;
             }
             case HxK::ArrayLit: {
@@ -1222,11 +2115,143 @@ private:
                 Val e = valueOfBranch(n->c);
                 return lua("(function() if " + c + " then return " + rd(b) + " end return " + rd(e) + " end)()");
             }
-            case HxK::Is: throw Unsupported{"\"is\" type checks have no Lua equivalent"};
+            case HxK::Is: return typeCheck(ev(n->a), n->type);
+            case HxK::Switch: return switchValue(n);
+            case HxK::Block: return blockValue(n);
             case HxK::Comprehension: return comprehension(n);
             default:
                 throw Unsupported{"this expression has no Lua equivalent"};
         }
+    }
+
+    Val typeCheck(const Val& v, const std::string& rawType) {
+        std::string t = lastSegment(rawType.substr(0, rawType.find('<')));
+        if (!v.dead.empty()) return lua("false");
+        if (v.k == VK::Event || v.k == VK::Ns || v.k == VK::Stage) throw Dropped{"the " + t + " type check"};
+        if (v.k == VK::Obj && v.segs.size() == 1) return lua(t == "String" || t == "Int" || t == "Float" || t == "Array" || t == "Bool" ? "false" : "true");
+        if (t == "String") return lua("type(" + rd(v) + ") == 'string'", P_CMP);
+        if (t == "Int" || t == "Float") return lua("type(" + rd(v) + ") == 'number'", P_CMP);
+        if (t == "Bool") return lua("type(" + rd(v) + ") == 'boolean'", P_CMP);
+        if (t == "Array" || t == "Map") return lua("type(" + rd(v) + ") == 'table'", P_CMP);
+        throw Unsupported{"\"is\" checks against " + t + " have no Lua equivalent"};
+    }
+
+    std::string valueBody(const std::vector<HxPtr>& list) {
+        if (list.empty()) return "return nil";
+        Out o;
+        pushScope();
+        try {
+            for (size_t i = 0; i + 1 < list.size(); i++) statement(list[i], o, false);
+            const HxPtr& tail = list.back();
+            if (tail->k == HxK::Return || tail->k == HxK::Throw) {
+                statement(tail, o, true);
+            } else {
+                std::vector<std::string> pre;
+                auto* saved = pre_;
+                pre_ = &pre;
+                std::string value;
+                try {
+                    Val v = ev(tail);
+                    value = !v.dead.empty() || v.none ? "nil" : rd(v);
+                } catch (...) {
+                    pre_ = saved;
+                    throw;
+                }
+                pre_ = saved;
+                for (const std::string& l : pre) o.line(l);
+                o.line("return " + value);
+            }
+        } catch (...) {
+            popScope();
+            throw;
+        }
+        popScope();
+        std::string out;
+        for (const std::string& l : o.lines) out += (out.empty() ? "" : " ") + l;
+        return out;
+    }
+
+    Val blockValue(const HxPtr& n) { return lua("(function() " + valueBody(n->list) + " end)()"); }
+
+    Val switchValue(const HxPtr& n) {
+        counter_++;
+        std::string sw = "hx_sw" + std::to_string(counter_);
+        std::string out = "(function() local " + sw + " = " + L(n->a);
+        const HxCase* other = nullptr;
+        bool first = true;
+        for (const HxCase& c : n->cases) {
+            std::string capture;
+            std::string cond;
+            if (isWildcard(c)) {
+                other = &c;
+                continue;
+            }
+            pushScope();
+            try {
+                cond = caseCondition(c, sw, capture);
+                std::string body = valueBody(c.body);
+                out += std::string(first ? " if " : " elseif ") + cond + " then " + body;
+            } catch (...) {
+                popScope();
+                throw;
+            }
+            popScope();
+            first = false;
+        }
+        if (other) out += first ? " " + valueBody(other->body) : " else " + valueBody(other->body);
+        if (!first) out += " end";
+        return lua(out + " end)()");
+    }
+
+    static bool isWildcard(const HxCase& c) {
+        if (c.guard) return false;
+        if (c.isDefault) return true;
+        for (const HxPtr& v : c.values) if (v->k == HxK::Ident && v->s == "_") return true;
+        return false;
+    }
+
+    std::string patternTest(const HxPtr& raw, const std::string& subject) {
+        HxPtr v = raw;
+        while (v->k == HxK::Paren) v = v->a;
+        if (v->k == HxK::Binop && v->s == "|") return patternTest(v->a, subject) + " or " + patternTest(v->b, subject);
+        if (v->k == HxK::Ident && v->s == "_") return "true";
+        if (v->k == HxK::ArrayLit) {
+            std::string out = "#" + subject + " == " + std::to_string(v->list.size());
+            for (size_t i = 0; i < v->list.size(); i++) {
+                std::string item = patternTest(v->list[i], subject + "[" + std::to_string(i + 1) + "]");
+                if (item == "true") continue;
+                out += " and " + (item.find(" or ") == std::string::npos ? item : "(" + item + ")");
+            }
+            return out;
+        }
+        if (v->k == HxK::Ident && !std::isupper(static_cast<unsigned char>(v->s[0])) && !findSym(v->s) && !fields_.count(v->s)) {
+            declare(v->s).lua = subject;
+            return "true";
+        }
+        if (v->k == HxK::Call || v->k == HxK::ObjLit) throw Unsupported{"pattern matching has no Lua equivalent"};
+        return subject + " == " + L(v, P_CMP + 1);
+    }
+
+    std::string caseCondition(const HxCase& c, const std::string& sw, std::string&) {
+        std::string cond;
+        bool several = false;
+        for (const HxPtr& v : c.values) {
+            std::string test = patternTest(v, sw);
+            if (test == "true") {
+                cond = "true";
+                several = false;
+                break;
+            }
+            if (!cond.empty()) several = true;
+            if (test.find(" or ") != std::string::npos) several = true;
+            cond += (cond.empty() ? "" : " or ") + (test.find(" and ") != std::string::npos ? "(" + test + ")" : test);
+        }
+        if (c.guard) {
+            std::string guard = L(c.guard, P_AND + 1);
+            if (cond.empty() || cond == "true") cond = guard;
+            else cond = (several ? "(" + cond + ")" : cond) + " and " + guard;
+        }
+        return cond.empty() ? "true" : cond;
     }
 
     Val comprehension(const HxPtr& n) {
@@ -1252,7 +2277,7 @@ private:
                 popScope();
                 throw Unsupported{"only Lua tables can be looped over in Lua"};
             }
-            spr = coll.sprArr;
+            spr = coll.sprArr || looksSprite(loop->names[0], "");
             head = "for _, " + var + " in " + (coll.map ? "pairs(" : "ipairs(") + rd(coll) + ") do ";
         } else {
             popScope();
@@ -1276,7 +2301,6 @@ private:
 
     Val valueOfBranch(const HxPtr& n) {
         if (n->k == HxK::Block && n->list.size() == 1) return ev(n->list[0]);
-        if (n->k == HxK::Block) throw Unsupported{"a block used as a value has no Lua equivalent"};
         return ev(n);
     }
 
@@ -1314,7 +2338,12 @@ private:
 
     Val unop(const HxPtr& n) {
         if (n->s == "++" || n->s == "--") return increment(n, false);
-        if (n->s == "!") return lua("not " + L(n->a, P_UN), P_UN);
+        if (n->s == "!") {
+            std::string inner = L(n->a, P_UN);
+            if (inner == "true") return lua("false");
+            if (inner == "false") return lua("true");
+            return lua("not " + inner, P_UN);
+        }
         if (n->s == "-") {
             Val v = numVal("-" + L(n->a, P_UN), P_UN);
             return v;
@@ -1342,35 +2371,74 @@ private:
                 std::string as = a.str || a.isNum ? rd(a, P_CAT + 1) : "tostring(" + rd(a) + ")";
                 if (a.str && a.prec == P_CAT) as = rd(a, P_CAT);
                 std::string bs = b.str || b.isNum ? rd(b, P_CAT) : "tostring(" + rd(b) + ")";
+                if (a.str && b.str && quoted(as) && quoted(bs)) return strVal(as.substr(0, as.size() - 1) + bs.substr(1));
                 return strVal(as + " .. " + bs, P_CAT);
             }
+            if (a.k == VK::Lua && b.k == VK::Lua && !a.isNum && !b.isNum && isIdent(a.lua) && isIdent(b.lua))
+                return lua(useHelper("hx_add") + "(" + a.lua + ", " + b.lua + ")");
             return numVal(rd(a, P_ADD) + " + " + rd(b, P_ADD + 1), P_ADD);
         }
         if (op == "-") return numVal(L(n->a, P_ADD) + " - " + L(n->b, P_ADD + 1), P_ADD);
-        if (op == "*") return numVal(L(n->a, P_MUL) + " * " + L(n->b, P_MUL + 1), P_MUL);
-        if (op == "/") return numVal(L(n->a, P_MUL) + " / " + L(n->b, P_MUL + 1), P_MUL);
-        if (op == "%") return numVal(L(n->a, P_MUL) + " % " + L(n->b, P_MUL + 1), P_MUL);
+        if (op == "*" || op == "/") {
+            Val left = ev(n->a);
+            Val right = ev(n->b);
+            if (right.k == VK::Lua && right.lua == "1") return numVal(rd(left, P_MUL), P_MUL);
+            if (left.k == VK::Lua && left.lua == "1" && op == "*") return numVal(rd(right, P_MUL), P_MUL);
+            return numVal(rd(left, P_MUL) + " " + op + " " + rd(right, P_MUL + 1), P_MUL);
+        }
+        if (op == "%") {
+            HxPtr left = n->a;
+            while (left->k == HxK::Paren) left = left->a;
+            if ((left->k == HxK::Binop && left->s == "-") || (left->k == HxK::Unop && left->s == "-")) return numVal("math.fmod(" + L(n->a) + ", " + L(n->b) + ")");
+            return numVal(L(n->a, P_MUL) + " % " + L(n->b, P_MUL + 1), P_MUL);
+        }
         if (op == "==" || op == "!=") {
             bool eq = op == "==";
             if (n->b->k == HxK::Null || n->a->k == HxK::Null) {
                 const HxPtr& other = n->b->k == HxK::Null ? n->a : n->b;
                 Val v = asObj(ev(other));
+                if (!v.dead.empty()) {
+                    noteDead(v.dead);
+                    return lua(eq ? "true" : "false");
+                }
+                if (v.k == VK::Event) return lua(eq ? "false" : "true");
                 if ((v.k == VK::Game && v.segs.empty()) || v.k == VK::Stage || (v.k == VK::Ns && (v.cls == "conductor" || v.cls == "song"))) return lua(eq ? "false" : "true");
                 if (v.k == VK::Obj && v.segs.size() == 1) {
                     std::string check;
-                    if (v.segs[0].lit && usedTags_.count(v.segs[0].text)) check = "luaSpriteExists(" + tagExpr(v) + ")";
-                    else if (!v.segs[0].lit) check = tagExpr(v) + " ~= nil and luaSpriteExists(" + tagExpr(v) + ")";
+                    std::string exists = v.text ? "luaTextExists(" : v.hx ? useHelper("hx_exists") + "(" : "luaSpriteExists(";
+                    if (v.segs[0].lit && usedTags_.count(v.segs[0].text)) check = exists + tagExpr(v) + ")";
+                    else if (!v.segs[0].lit && !isIdent(v.segs[0].text)) check = useHelper("hx_exists") + "(" + tagExpr(v) + ")";
+                    else if (!v.segs[0].lit) check = tagExpr(v) + " ~= nil and " + (v.text || v.hx ? exists : useHelper("hx_exists") + "(") + tagExpr(v) + ")";
                     else check = "getProperty(" + luaStr(v.segs[0].text + ".alpha") + ") ~= nil";
                     if (eq) return lua("not (" + check + ")", P_UN);
                     return lua(check, check.find(" and ") != std::string::npos ? P_AND : P_CMP);
                 }
-                return lua(rd(v, P_CMP + 1) + (eq ? " == nil" : " ~= nil"), P_CMP);
+                nullCheck_ = true;
+                std::string subject = rd(v, P_CMP + 1);
+                nullCheck_ = false;
+                return lua(subject + (eq ? " == nil" : " ~= nil"), P_CMP);
             }
             return lua(L(n->a, P_CMP + 1) + (eq ? " == " : " ~= ") + L(n->b, P_CMP + 1), P_CMP);
         }
         if (op == "<" || op == ">" || op == "<=" || op == ">=") return lua(L(n->a, P_CMP + 1) + " " + op + " " + L(n->b, P_CMP + 1), P_CMP);
-        if (op == "&&") return lua(L(n->a, P_AND) + " and " + L(n->b, P_AND + 1), P_AND);
-        if (op == "||") return lua(L(n->a, P_OR) + " or " + L(n->b, P_OR + 1), P_OR);
+        if (op == "&&") {
+            std::string a = L(n->a, P_AND);
+            if (a == "false") return lua("false");
+            Val right = ev(n->b);
+            std::string b = rd(right, P_AND + 1);
+            if (a == "true") return lua(rd(right, P_AND), P_AND);
+            if (b == "true") return lua(a, P_AND);
+            return lua(a + " and " + b, P_AND);
+        }
+        if (op == "||") {
+            std::string a = L(n->a, P_OR);
+            if (a == "true") return lua("true");
+            Val right = ev(n->b);
+            std::string b = rd(right, P_OR + 1);
+            if (a == "false") return lua(rd(right, P_OR), P_OR);
+            if (b == "false") return lua(a, P_OR);
+            return lua(a + " or " + b, P_OR);
+        }
         if (op == "??") return lua(useHelper("hx_coalesce") + "(" + L(n->a) + ", " + L(n->b) + ")");
         static const std::map<std::string, std::string> bits = {{"&", "bit.band"}, {"|", "bit.bor"}, {"^", "bit.bxor"}, {"<<", "bit.lshift"},
             {">>", "bit.arshift"}, {">>>", "bit.rshift"}};
@@ -1388,6 +2456,8 @@ private:
             }
             throw Unsupported{"a computed event index has no Psych equivalent"};
         }
+        if (!base.dead.empty()) return base;
+        if (base.k == VK::Ns && base.cls == "zero") return numVal("0");
         base = asObj(base);
         if (base.k == VK::Obj || base.k == VK::Game || base.k == VK::Cls) {
             Val v = base;
@@ -1407,6 +2477,9 @@ private:
         else key = rd(idx, P_ADD) + " + 1";
         Val v = lua(prefix(base) + "[" + key + "]");
         if (base.sprArr) v.spr = true;
+        if (base.elem == "str") v.str = true;
+        else if (base.elem == "num") v.isNum = true;
+        else v.tagKind = base.elem;
         return v;
     }
 
@@ -1439,12 +2512,293 @@ private:
         return tag;
     }
 
+    std::string bringTable(const std::vector<std::pair<std::string, std::string>>& items) {
+        if (items.empty()) return "";
+        std::string out;
+        std::set<std::string> seen;
+        for (const auto& item : items) {
+            if (!seen.insert(item.first).second) continue;
+            out += (out.empty() ? "" : ", ") + item.first + " = " + item.second;
+        }
+        return ", {" + out + "}";
+    }
+
+    std::string haxeQuote(const std::string& text) {
+        std::string out = "\"";
+        for (char c : text) {
+            if (c == '"' || c == '\\') out += '\\';
+            if (c == '\n') out += "\\n";
+            else out += c;
+        }
+        return out + "\"";
+    }
+
+    static bool pure(const std::string& code) {
+        for (size_t i = 1; i < code.size(); i++) {
+            if (code[i] != '(' || !(std::isalnum(static_cast<unsigned char>(code[i - 1])) || code[i - 1] == '_')) continue;
+            size_t from = i;
+            while (from > 0 && (std::isalnum(static_cast<unsigned char>(code[from - 1])) || code[from - 1] == '_')) from--;
+            std::string name = code.substr(from, i - from);
+            static const std::set<std::string> safe = {"and", "or", "not", "hx_exists", "hx_indexOf", "hx_contains", "hx_startsWith", "hx_endsWith", "tostring",
+                "luaSpriteExists", "luaTextExists", "hx_variation", "hx_characterType"};
+            bool getter = name.compare(0, 3, "get") == 0 && name.compare(0, 9, "getRandom") != 0;
+            if (!getter && !safe.count(name) && name.compare(0, 3, "key") != 0) return false;
+        }
+        return code.find("function") == std::string::npos;
+    }
+
+    static bool quoted(const std::string& code) { return code.size() >= 2 && code.front() == '\'' && code.back() == '\'' && code.find("' .. ") == std::string::npos && code.find(" .. '") == std::string::npos; }
+
+    std::string haxeOf(const Val& raw, std::vector<std::pair<std::string, std::string>>& bring, std::set<std::string>& imports) {
+        Val v = asObj(raw);
+        if (!v.dead.empty()) throw Dropped{v.dead};
+        if (v.k == VK::Obj) {
+            std::string tag = literalTag(v);
+            std::string rest;
+            bool simple = true;
+            for (size_t i = 1; i < v.segs.size(); i++) {
+                if (!v.segs[i].lit) simple = false;
+                rest += v.segs[i].text;
+            }
+            static const std::set<std::string> fields = {"boyfriend", "dad", "gf", "camGame", "camHUD", "camOther", "iconP1", "iconP2", "healthBar", "scoreTxt",
+                "timeBar", "timeTxt", "botplayTxt", "vocals", "camFollow", "healthBar.bg"};
+            if (!simple) throw Unsupported{"this object can't be reached from Haxe code"};
+            if (!tag.empty()) return (fields.count(tag) ? "game." + tag : "getVar(" + haxeQuote(tag) + ")") + rest;
+            counter_++;
+            std::string name = "hx_o" + std::to_string(counter_);
+            bring.push_back({name, v.segs[0].text});
+            imports.insert("psychlua.LuaUtils");
+            return "LuaUtils.getObjectDirectly(" + name + ")" + rest;
+        }
+        if (v.k == VK::Game) {
+            std::string out = "game";
+            for (size_t i = 0; i < v.segs.size(); i++) {
+                if (!v.segs[i].lit) throw Unsupported{"this object can't be reached from Haxe code"};
+                out += (i ? "" : ".") + v.segs[i].text;
+            }
+            return out;
+        }
+        if (v.k == VK::Cls) {
+            std::string name = lastSegment(v.cls);
+            if (!kHaxeGlobals.count(name)) imports.insert(v.cls);
+            for (const Seg& seg : v.segs) {
+                if (!seg.lit) throw Unsupported{"this object can't be reached from Haxe code"};
+                name += seg.text;
+            }
+            return name;
+        }
+        std::string code = rd(v);
+        if (quoted(code) && code.find('\\') == std::string::npos) return haxeQuote(code.substr(1, code.size() - 2));
+        char* end = nullptr;
+        std::strtod(code.c_str(), &end);
+        if (!code.empty() && end && *end == '\0' && code != "nan" && code != "inf") return code;
+        if (code == "true" || code == "false") return code;
+        if (code == "nil") return "null";
+        counter_++;
+        std::string name = "hx_a" + std::to_string(counter_);
+        bring.push_back({name, code});
+        return name;
+    }
+
+    std::string haxeArg(const HxPtr& n, std::vector<std::pair<std::string, std::string>>& bring, std::set<std::string>& imports) {
+        if (n->k == HxK::Paren) return haxeArg(n->a, bring, imports);
+        if (n->k == HxK::Func) return bridged(n, bring);
+        if (n->k == HxK::Ident && methods_.count(n->s) && !findSym(n->s) && !fields_.count(n->s)) return bridgedMethod(n->s);
+        if (n->k == HxK::New) {
+            std::string gone = missingClass(n->s);
+            if (!gone.empty()) throw Dropped{gone};
+            std::string out = "new " + haxeClass(n->s, imports) + "(";
+            for (size_t i = 0; i < n->list.size(); i++) out += (i ? ", " : "") + haxeArg(n->list[i], bring, imports);
+            return out + ")";
+        }
+        if (n->k == HxK::ArrayLit) {
+            std::string out = "[";
+            for (size_t i = 0; i < n->list.size(); i++) out += (i ? ", " : "") + haxeArg(n->list[i], bring, imports);
+            return out + "]";
+        }
+        if (n->k == HxK::ObjLit) {
+            std::string out = "{";
+            for (size_t i = 0; i < n->list.size(); i++) out += (i ? ", " : "") + n->keys[i] + ": " + haxeArg(n->list[i], bring, imports);
+            return out + "}";
+        }
+        if (heldCall(n)) {
+            std::string out = haxeClass(n->a->a->s, imports) + "." + n->a->s + "(";
+            bool nested = inHeld_;
+            inHeld_ = true;
+            for (size_t i = 0; i < n->list.size(); i++) out += (i ? ", " : "") + haxeArg(n->list[i], bring, imports);
+            inHeld_ = nested;
+            return out + ")";
+        }
+        if (inHeld_ && n->k == HxK::Call && (n->a->k == HxK::Field || (n->a->k == HxK::Ident && self() && !methods_.count(n->a->s) && !findSym(n->a->s)))) {
+            Val owner;
+            if (n->a->k == HxK::Ident) {
+                usesSelf_ = true;
+                owner = objExpr("hx_self");
+            } else {
+                owner = asObj(ev(n->a->a));
+            }
+            if (owner.k == VK::Obj) {
+                std::string out = haxeOf(owner, bring, imports) + "." + n->a->s + "(";
+                for (size_t i = 0; i < n->list.size(); i++) out += (i ? ", " : "") + haxeArg(n->list[i], bring, imports);
+                return out + ")";
+            }
+        }
+        if (n->k == HxK::Call && n->a->k == HxK::Field && n->a->a->k == HxK::Ident) {
+            const std::string& owner = n->a->a->s;
+            std::string real = importOf(owner);
+            bool paths = owner == "Paths" || lastSegment(real) == "Paths";
+            static const std::set<std::string> loaders = {"image", "getSparrowAtlas", "getPackerAtlas", "sound", "music", "font"};
+            if (paths && loaders.count(n->a->s)) {
+                std::string key = n->list.empty() ? "''" : haxeArg(n->list[0], bring, imports);
+                return "Paths." + n->a->s + "(" + key + ")";
+            }
+        }
+        if (n->k == HxK::Field && n->a->k == HxK::Ident && (n->a->s == "FlxEase" || n->a->s == "FlxAxes" || n->a->s == "FlxTweenType")) {
+            if (n->a->s == "FlxEase") return "FlxEase." + n->s;
+            if (n->a->s == "FlxAxes") {
+                static const std::map<std::string, std::string> axes = {{"X", "0x01"}, {"Y", "0x10"}, {"XY", "0x11"}, {"NONE", "0x00"}};
+                auto it = axes.find(n->s);
+                if (it != axes.end()) return it->second;
+            }
+            static const std::map<std::string, std::string> types = {{"PERSIST", "1"}, {"LOOPING", "2"}, {"PINGPONG", "4"}, {"ONESHOT", "8"}, {"BACKWARD", "16"}};
+            auto it = types.find(n->s);
+            if (it != types.end()) return it->second;
+        }
+        return haxeOf(ev(n), bring, imports);
+    }
+
+    std::string haxeClass(const std::string& rawName, std::set<std::string>& imports) {
+        std::string base = rawName.substr(0, rawName.find('<'));
+        std::string name = lastSegment(base);
+        auto known = kHaxePaths.find(name);
+        if (known != kHaxePaths.end()) {
+            imports.insert(known->second);
+            return lastSegment(known->second);
+        }
+        if (kHaxeGlobals.count(name)) return name;
+        std::string path = base.find('.') == std::string::npos ? importOf(name) : base;
+        if (path.empty()) return name;
+        path = psychClass(path);
+        if (path.compare(0, 7, "funkin.") == 0) throw Dropped{name};
+        imports.insert(path);
+        return lastSegment(path);
+    }
+
+    std::string bridged(const HxPtr& fn, std::vector<std::pair<std::string, std::string>>& bring) {
+        bridge_ = true;
+        counter_++;
+        const std::string number = std::to_string(counter_);
+        std::string id = uniq_ + "_" + number;
+        std::string params;
+        for (const HxParam& p : fn->params) params += (params.empty() ? "" : ", ") + p.name;
+        std::string code = function(fn->params, fn->b, {});
+        std::string ref = "\"" + id + "\"";
+        if (loopDepth_ > 0 || !inCreate_) {
+            std::string name = "hx_f" + number;
+            emitPre("local " + name + " = " + uidTag(id + "_"));
+            emitPre("hx_calls[" + name + "] = " + code);
+            bring.push_back({name, name});
+            ref = name;
+        } else {
+            emitPre("hx_calls['" + id + "'] = " + code);
+        }
+        return "function(" + params + ") { return parentLua.call(\"hxCall_" + uniq_ + "\", [" + ref + (params.empty() ? "" : ", " + params) + "]); }";
+    }
+
+    std::string bridgedMethod(const std::string& name) {
+        bridge_ = true;
+        registered_.insert(name);
+        size_t count = 0;
+        for (const HxMember& m : script_.members) if (m.isFunction && m.name == name) count = m.params.size();
+        std::string params;
+        for (size_t i = 0; i < count; i++) params += (i ? ", p" : "p") + std::to_string(i + 1);
+        return "function(" + params + ") { return parentLua.call(\"hxCall_" + uniq_ + "\", [\"" + name + "\"" + (params.empty() ? "" : ", " + params) + "]); }";
+    }
+
+    std::string haxeRun(const std::string& body, const std::vector<std::pair<std::string, std::string>>& bring, const std::set<std::string>& imports) {
+        std::string head;
+        for (const std::string& path : imports) head += "import " + path + ";\n";
+        return "runHaxeCode(" + longString(head + body) + bringTable(bring) + ")";
+    }
+
+    static bool hasFunction(const std::vector<HxPtr>& a) {
+        for (const HxPtr& n : a) {
+            if (n->k == HxK::Func) return true;
+            if (n->k == HxK::ObjLit && hasFunction(n->list)) return true;
+        }
+        return false;
+    }
+
+    bool isMethodRef(const HxPtr& n) { return n->k == HxK::Ident && methods_.count(n->s) && !findSym(n->s) && !fields_.count(n->s); }
+
+    bool needsHaxe(const std::vector<HxPtr>& a) {
+        if (hasFunction(a)) return true;
+        for (const HxPtr& n : a) {
+            if (isMethodRef(n)) return true;
+            if (n->k == HxK::New && !kPlainNew.count(lastSegment(n->s))) return true;
+            if (n->k == HxK::ArrayLit && needsHaxe(n->list)) return true;
+        }
+        return false;
+    }
+
+    Val hold(const HxPtr& n) {
+        std::vector<std::pair<std::string, std::string>> bring;
+        std::set<std::string> imports;
+        std::string t = n->k == HxK::New ? lastSegment(n->s) : "";
+        std::string tag = storedTag(t == "FlxSound" ? "hxSound" : "hxObject");
+        std::string code = haxeArg(n, bring, imports);
+        std::string name = quoted(tag) ? haxeQuote(tag.substr(1, tag.size() - 2)) : "hx_tag";
+        if (name == "hx_tag") bring.push_back({"hx_tag", tag});
+        emitPre(haxeRun("setVar(" + name + ", " + code + ");", bring, imports));
+        Val v = makeTagValue(tag);
+        v.hx = true;
+        return v;
+    }
+
+    std::string shaderKey(const HxPtr& n) {
+        if (n->k == HxK::Call && !n->list.empty()) return shaderKey(n->list[0]);
+        Val v = ev(n);
+        return rd(v);
+    }
+
+    Val makeShader(const HxPtr& n) {
+        std::string t = lastSegment(n->s);
+        std::string tag = storedTag("hxShader");
+        std::vector<std::pair<std::string, std::string>> bring;
+        std::string name = quoted(tag) ? haxeQuote(tag.substr(1, tag.size() - 2)) : "hx_tag";
+        if (name == "hx_tag") bring.push_back({"hx_tag", tag});
+        if (t == "AdjustColorShader") {
+            adjust_ = true;
+            bring.push_back({"hx_code", "hx_adjustColor"});
+            emitPre(haxeRun("setVar(" + name + ", new FlxRuntimeShader(hx_code));", bring, {}));
+        } else {
+            if (n->list.empty()) throw Unsupported{"new " + t + "() needs a shader name"};
+            std::string key = shaderKey(n->list[0]);
+            if (quoted(key)) {
+                size_t slash = key.rfind('/');
+                if (slash != std::string::npos) key = "'" + key.substr(slash + 1);
+                size_t dot = key.rfind('.');
+                if (dot != std::string::npos) key = key.substr(0, dot) + "'";
+            }
+            emitPre("initLuaShader(" + key + ")");
+            bring.push_back({"hx_name", key});
+            emitPre(haxeRun("setVar(" + name + ", game.createRuntimeShader(hx_name));", bring, {}));
+        }
+        Val v = makeTagValue(tag);
+        v.hx = true;
+        v.shader = true;
+        return v;
+    }
+
     Val construct(const HxPtr& n) {
         std::string t = lastSegment(n->s);
         const std::vector<HxPtr>& a = n->list;
+        std::string gone = missingClass(n->s);
+        if (!gone.empty()) return deadVal(gone);
+        if (shaderName(t)) return makeShader(n);
         if (t == "FlxSprite" || t == "FlxSkewedSprite") {
             std::string tag = storedTag("hxSprite");
-            std::string image = a.size() > 2 ? L(a[2]) : "''";
+            std::string image = a.size() > 2 && a[2]->k != HxK::Null ? L(a[2]) : "''";
             emitPre("makeLuaSprite(" + tag + ", " + image + ", " + arg(a, 0, "0") + ", " + arg(a, 1, "0") + ")");
             return makeTagValue(tag);
         }
@@ -1488,7 +2842,8 @@ private:
         if (t == "FlxPoint") {
             return lua("{x = " + arg(a, 0, "0") + ", y = " + arg(a, 1, "0") + "}");
         }
-        throw Unsupported{"new " + t + "() has no Lua equivalent"};
+        if (kPlainNew.count(t)) throw Unsupported{"new " + t + "() has no Lua equivalent"};
+        return hold(n);
     }
 
     Val creation(const std::string& method, const std::vector<HxPtr>& a) {
@@ -1510,15 +2865,45 @@ private:
     Val call(const HxPtr& n) {
         const HxPtr& callee = n->a;
         const std::vector<HxPtr>& a = n->list;
+        if (isLoadedSound(n)) return loadSound(a);
+        if (heldCall(n)) return hold(n);
+        if (shaderFile(n)) {
+            HxPtr made = std::make_shared<HxNode>(*n);
+            made->k = HxK::New;
+            made->s = callee->a->s;
+            return makeShader(made);
+        }
         if (callee->k == HxK::Super) return noneVal();
-        if (callee->k == HxK::Field && callee->a->k == HxK::Super) return noneVal();
+        if (callee->k == HxK::Field && callee->a->k == HxK::Super) {
+            if (!self()) return noneVal();
+            if (callee->s == "getDeathCameraOffsets") {
+                Val v = lua("{0, 0}");
+                v.arr = true;
+                return v;
+            }
+            static const std::set<std::string> inherited = {"playAnimation", "dance", "playSingAnimation", "getCurrentAnimation", "isAnimationFinished", "hasAnimation"};
+            if (!inherited.count(callee->s)) return noneVal();
+            usesSelf_ = true;
+            return method(objExpr("hx_self"), callee->s, a, n->line);
+        }
         if (callee->k == HxK::Ident) return callIdent(callee->s, a, n->line);
         if (callee->k == HxK::Field) {
             if (callee->a->k == HxK::This) {
                 if (methods_.count(callee->s)) return callIdent(callee->s, a, n->line);
-                if (kind_ == "stage" || kind_ == "character") return callIdent(callee->s, a, n->line);
+                if (kind_ == "stage" || self()) return callIdent(callee->s, a, n->line);
             }
             Val base = ev(callee->a);
+            if (!base.dead.empty()) return base;
+            if (callee->safe && base.k == VK::Lua && !base.spr && isIdent(base.lua) && base.tagKind.empty() && !base.str && !base.arr && !base.map) {
+                Val inner = method(base, callee->s, a, n->line);
+                if (inner.call) {
+                    Val v = callVal("(" + base.lua + " ~= nil and " + inner.lua + ")");
+                    v.guard = base.lua;
+                    v.bare = inner.lua;
+                    return v;
+                }
+                return inner;
+            }
             return method(base, callee->s, a, n->line);
         }
         Val f = ev(callee);
@@ -1533,7 +2918,14 @@ private:
         auto fieldFn = fields_.find(name);
         if (fieldFn != fields_.end() && !fieldFn->second.spr) return callVal(fieldFn->second.lua + "(" + argList(a) + ")");
         auto m = methods_.find(name);
-        if (m != methods_.end()) return callVal(m->second + "(" + argList(a) + ")");
+        if (m != methods_.end()) {
+            std::string code = m->second + "(" + methodArgs(name, a) + ")";
+            if (!spriteMethods_.count(name)) return callVal(code);
+            counter_++;
+            std::string held = "hx_t" + std::to_string(counter_);
+            emitPre("local " + held + " = " + code);
+            return objExpr(held);
+        }
         if (name == "trace") {
             std::string out;
             for (size_t i = 0; i < a.size(); i++) {
@@ -1550,7 +2942,8 @@ private:
                 "addProp", "addBopper", "insert", "getCharacter"};
             if (stageMethods.count(name)) return method(stage, name, a, line);
         }
-        if (kind_ == "character" && !codename_) {
+        static const std::set<std::string> codenameCalls = {"add", "insert", "remove", "disableScript", "close", "lerp", "importScript", "setCameraFollow"};
+        if (self() && !(codename_ && codenameCalls.count(name))) {
             usesSelf_ = true;
             return method(objExpr("hx_self"), name, a, line);
         }
@@ -1562,7 +2955,16 @@ private:
                 return addSprite(rest, "false");
             }
             if (name == "remove") return removeSprite(a, false);
-            if (name == "disableScript") return callVal("close()");
+            if (name == "disableScript" || name == "close") return callVal("close()");
+            if (name == "lerp" && a.size() == 3) return numVal(useHelper("hx_fpsLerp") + "(" + argList(a) + ")");
+            if (name == "importScript" || name == "setCameraFollow") throw Dropped{name + "()"};
+        }
+        if (kind_ == "module" || kind_ == "song") {
+            if (name == "add") return addSprite(a, "true");
+        }
+        if (codename_ && !self() && !script_.hasClass) {
+            if (!kPlayMethods.count(name)) throw Dropped{name + "()"};
+            return method(gameRoot(), name, a, line);
         }
         throw Unsupported{name + "() has no Lua equivalent"};
     }
@@ -1570,16 +2972,32 @@ private:
     Val addSprite(const std::vector<HxPtr>& a, const std::string& front) {
         if (a.empty()) throw Unsupported{"add() needs a sprite"};
         Val v = asObj(ev(a[0]));
+        if (!v.dead.empty()) throw Dropped{v.dead};
+        if (v.k == VK::Lua && !v.str && !v.isNum && !v.arr && !v.map) v = heldRef(v);
         if (v.k != VK::Obj || v.segs.size() != 1) throw Unsupported{"only sprites made by the script can be added from Lua"};
         std::string f = front;
         std::string t = literalTag(v);
         if (!t.empty() && zIndex_.count(t)) f = zIndex_[t];
+        if (v.hx) return callVal("addInstance(" + tagExpr(v) + ", " + f + ")");
         return callVal(std::string(v.text ? "addLuaText(" : "addLuaSprite(") + tagExpr(v) + (v.text ? "" : ", " + f) + ")");
+    }
+
+    Val heldRef(const Val& v) {
+        std::string code = rd(v);
+        if (!isIdent(code)) {
+            counter_++;
+            std::string held = "hx_t" + std::to_string(counter_);
+            emitPre("local " + held + " = " + code);
+            code = held;
+        }
+        return objExpr(code);
     }
 
     Val removeSprite(const std::vector<HxPtr>& a, bool destroy) {
         if (a.empty()) throw Unsupported{"remove() needs a sprite"};
         Val v = asObj(ev(a[0]));
+        if (!v.dead.empty()) throw Dropped{v.dead};
+        if (v.k == VK::Lua && !v.str && !v.isNum && !v.arr && !v.map) v = heldRef(v);
         if (v.k != VK::Obj || v.segs.size() != 1) throw Unsupported{"only sprites made by the script can be removed from Lua"};
         return callVal(std::string(v.text ? "removeLuaText(" : "removeLuaSprite(") + tagExpr(v) + ", " + (destroy ? "true" : "false") + ")");
     }
@@ -1588,9 +3006,8 @@ private:
         std::string out = "{";
         for (size_t i = 0; i < a.size(); i++) {
             if (i) out += ", ";
-            Val v = ev(a[i]);
-            if (v.k == VK::Obj && v.segs.size() == 1) issue(a[i]->line, "a sprite passed to a Haxe method from Lua arrives as its tag name.");
-            out += rd(v);
+            Val v = asObj(ev(a[i]));
+            out += v.k == VK::Obj && v.segs.size() == 1 ? objArg(v) : rd(v);
         }
         return out + "}";
     }
@@ -1601,6 +3018,10 @@ private:
             case VK::Obj: return objMethod(base, name, a, line);
             case VK::Game: {
                 if (base.segs.empty()) {
+                    if (name == "enterCutscene") return callVal("setProperty('inCutscene', true)");
+                    if (name == "exitCutscene") return callVal("setProperty('inCutscene', false)");
+                    if (name == "isCutscene") return lua("getProperty('inCutscene')");
+                    if (name == "togglePauseButton") throw Dropped{"PlayState.togglePauseButton()"};
                     if (name == "add") return addSprite(a, "true");
                     if (name == "insert") {
                         if (a.size() < 2) throw Unsupported{"insert() needs two arguments"};
@@ -1610,9 +3031,20 @@ private:
                     if (name == "remove") return removeSprite(a, false);
                     if (name == "endSong") return callVal("endSong()");
                     if (name == "startVideo") return callVal("startVideo(" + arg(a, 0, "''") + ")");
+                    static const std::set<std::string> sliceOnly = {"tweenCameraZoom", "tweenCameraToPosition", "cancelAllCameraTweens", "cancelCameraZoomTween",
+                        "cancelCameraFollowTween", "resetCamera", "resetCameraZoom", "tweenCameraToPoint", "syncVocals", "reloadConstructorArgs", "startConversation",
+                        "initializeCharacters", "resetCharacters"};
+                    if (name == "tweenCameraZoom") return cameraZoom(a);
+                    if (name == "resetCamera" || name == "resetCameraZoom") return callVal("setProperty('camGame.zoom', getProperty('defaultCamZoom'))");
+                    if (name == "startConversation") return callVal("startDialogue(" + arg(a, 0, "''") + ")");
+                    if (sliceOnly.count(name)) throw Dropped{"PlayState." + name + "()"};
+                    if (needsHaxe(a)) return haxeCall(base, name, a);
                     return callVal("callMethod(" + luaStr(name) + ", " + callArgs(a) + ")");
                 }
-                return callVal("callMethod(" + pathExpr(base) + " .. " + luaStr("." + name) + ", " + callArgs(a) + ")");
+                if (needsHaxe(a)) return haxeCall(base, name, a);
+                Val full = base;
+                full.segs.push_back({true, "." + name});
+                return callVal("callMethod(" + pathExpr(full) + ", " + callArgs(a) + ")");
             }
             case VK::Stage: {
                 if (name == "getNamedProp" || name == "getSprite") {
@@ -1624,14 +3056,38 @@ private:
                 if (name == "getBoyfriend") return objLit("boyfriend");
                 if (name == "getDad") return objLit("dad");
                 if (name == "getGirlfriend") return objLit("gf");
-                if (name == "add" || name == "addProp" || name == "addBopper") return addSprite(a, "false");
+                if (name == "getCharacter" && !a.empty()) {
+                    static const std::map<std::string, std::string> who = {{"bf", "boyfriend"}, {"boyfriend", "boyfriend"}, {"dad", "dad"}, {"gf", "gf"}};
+                    auto it = a[0]->k == HxK::Str ? who.find(a[0]->s) : who.end();
+                    if (it != who.end()) return objLit(it->second);
+                }
+                if (name == "add" || name == "addProp" || name == "addBopper") {
+                    if (a.size() > 1 && name != "add") {
+                        std::string alias = L(a[1]);
+                        Val v = asObj(ev(a[0]));
+                        if (v.k == VK::Obj && v.segs.size() == 1 && tagExpr(v) != alias)
+                            emitPre(haxeRun("setVar(hx_name, LuaUtils.getObjectDirectly(hx_tag));", {{"hx_name", alias}, {"hx_tag", tagExpr(v)}}, {"psychlua.LuaUtils"}));
+                    }
+                    return addSprite(a, "false");
+                }
                 if (name == "remove") return removeSprite(a, false);
-                if (name == "refresh") return noneVal();
+                if (name == "refresh") {
+                    layered_ = true;
+                    return callVal(useHelper("hx_refresh") + "()");
+                }
+                if (name == "getBoyfriendPosition" || name == "getDadPosition" || name == "getGirlfriendPosition") throw Dropped{"stage." + name + "()"};
                 throw Unsupported{"stage." + name + "() has no Lua equivalent"};
             }
             case VK::Cls:
+                if (needsHaxe(a)) return haxeCall(base, name, a);
                 if (base.segs.empty()) return clsCall(base.cls, name, a, line);
-                return callVal("callMethodFromClass(" + luaStr(base.cls) + ", " + pathExpr(base) + " .. " + luaStr("." + name) + ", " + callArgs(a) + ")");
+                {
+                    static const std::set<std::string> deathOnly = {"playDeathQuote", "playBlueBalledSFX", "resetCameraZoom"};
+                    if (deathOnly.count(name)) throw Dropped{"GameOverSubState." + name + "()"};
+                    Val full = base;
+                    full.segs.push_back({true, "." + (name == "playAnimation" ? "playAnim" : name == "startDeathMusic" ? "coolStartDeath" : name)});
+                    return callVal("callMethodFromClass(" + luaStr(base.cls) + ", " + pathExpr(full) + ", " + callArgs(a) + ")");
+                }
             case VK::Ns: return nsCall(base, name, a, line);
             case VK::Event: return eventCall(base, name, a, line);
             case VK::Lua: return luaMethod(base, name, a, line);
@@ -1639,10 +3095,44 @@ private:
         throw Unsupported{name + "() has no Lua equivalent"};
     }
 
+    Val cameraZoom(const std::vector<HxPtr>& a) {
+        std::string zoom = arg(a, 0, "1");
+        std::string time = arg(a, 1, "0");
+        std::string ease = "'linear'";
+        if (a.size() > 3) ease = L(a[3]);
+        emitPre("setProperty('defaultCamZoom', " + zoom + ")");
+        std::string tag = storedTag("hxTween");
+        return callVal("startTween(" + tag + ", 'camGame', {zoom = " + zoom + "}, " + time + ", {ease = " + ease + "})");
+    }
+
+    Val haxeCall(const Val& target, const std::string& name, const std::vector<HxPtr>& a) {
+        std::vector<std::pair<std::string, std::string>> bring;
+        std::set<std::string> imports;
+        const std::string signal = target.segs.empty() || !target.segs.back().lit ? "" : target.segs.back().text;
+        if (signal == ".onFinish" || signal == ".onFrameChange") {
+            if ((name != "add" && name != "addOnce") || a.empty()) throw Dropped{"animation" + signal + "." + name + "()"};
+            Val animation = target;
+            animation.segs.pop_back();
+            std::string left = haxeOf(animation, bring, imports) + (signal == ".onFinish" ? ".finishCallback" : ".callback");
+            return callVal(haxeRun(left + " = " + haxeCallback(a[0], bring) + ";", bring, imports));
+        }
+        std::string code = haxeOf(target, bring, imports) + "." + name + "(";
+        for (size_t i = 0; i < a.size(); i++) code += (i ? ", " : "") + haxeArg(a[i], bring, imports);
+        return callVal(haxeRun(code + ");", bring, imports));
+    }
+
     Val clsCall(const std::string& cls, const std::string& name, const std::vector<HxPtr>& a, int) {
         if (cls == "backend.Paths" || cls == "funkin.Paths") return pathsCall(name, a);
         std::string last = lastSegment(cls);
         if (last == "HapticUtil") return noneVal();
+        if (last == "CoolUtil") {
+            if ((name == "fpsLerp" || name == "lerp") && a.size() == 3) return numVal(useHelper("hx_fpsLerp") + "(" + argList(a) + ")");
+            if (name == "fpsLerp") throw Unsupported{"CoolUtil.fpsLerp() needs three arguments"};
+            if (name == "browserLoad" || name == "openURL") return callVal("callMethodFromClass('backend.CoolUtil', 'browserLoad', {" + argList(a) + "})");
+            if (codename_ && (name == "playMenuSFX" || name == "playMusic" || name == "setUnstretchedGraphicSize" || name == "loadAnimatedGraphic" || name == "addBitmap"))
+                throw Dropped{"CoolUtil." + name + "()"};
+            if (name == "quantize" && a.size() == 2) return numVal("math.floor(" + L(a[0], P_MUL) + " / " + L(a[1], P_MUL + 1) + " + 0.5) * " + L(a[1], P_MUL + 1), P_MUL);
+        }
         if (last == "FunkinMemory") {
             if (name == "cacheSound" || name == "cacheMusic") return callVal("precacheSound(" + arg(a, 0, "''") + ")");
             if (name == "cacheTexture" || name == "permanentCacheTexture") return callVal("precacheImage(" + arg(a, 0, "''") + ")");
@@ -1654,7 +3144,7 @@ private:
     Val pathsCall(const std::string& name, const std::vector<HxPtr>& a) {
         static const std::set<std::string> keyed = {"image", "sound", "music", "getSparrowAtlas", "getPackerAtlas", "font", "inst", "voices",
             "getAtlas", "animateAtlas", "file", "json", "txt", "xml", "videos", "video", "frag", "vert", "shaderFragment"};
-        if (name == "soundRandom") {
+        if (name == "soundRandom" || name == "random") {
             return strVal(arg(a, 0, "''") + " .. getRandomInt(" + arg(a, 1, "0") + ", " + arg(a, 2, "1") + ")", P_CAT);
         }
         if (keyed.count(name)) {
@@ -1669,6 +3159,32 @@ private:
     Val nsCall(const Val& base, const std::string& name, const std::vector<HxPtr>& a, int line) {
         const std::string& n = base.cls;
         if (n == "Paths") return pathsCall(name, a);
+        if (n == "path") {
+            Val v = nsField(base, name, line);
+            return v;
+        }
+        if (n == "controls") {
+            if (name == "getDialogueNameFromToken" || name == "getDialogueName") return strVal("'ENTER'");
+            throw Dropped{"controls." + name + "()"};
+        }
+        if (n == "FullScreenScaleMode") throw Dropped{n + "." + name + "()"};
+        if (n == "Assets") {
+            if (name == "exists") return lua("checkFileExists(" + arg(a, 0, "''") + ")");
+            if (name == "getText") return strVal("getTextFromFile(" + arg(a, 0, "''") + ")");
+            throw Unsupported{"Assets." + name + "() has no Lua equivalent"};
+        }
+        if (n == "WindowUtil" && name == "openURL") return callVal("callMethodFromClass('backend.CoolUtil', 'browserLoad', {" + argList(a) + "})");
+        if (n == "FlxPoint" && (name == "get" || name == "weak")) return lua("{x = " + arg(a, 0, "0") + ", y = " + arg(a, 1, "0") + "}");
+        if (n == "MathUtil") {
+            static const std::set<std::string> direct = {"coolLerp", "cameraLerp", "smoothLerp", "smoothLerpDecay", "smoothLerpPrecision"};
+            if (direct.count(name)) return numVal(useHelper("hx_" + name) + "(" + argList(a) + ")");
+            if (name == "lerp" && a.size() == 3) return numVal(L(a[0], P_ADD) + " + (" + L(a[1]) + " - " + L(a[0], P_ADD + 1) + ") * " + L(a[2], P_MUL + 1), P_ADD);
+            if (name == "logBase") return numVal("math.log(" + arg(a, 1, "1") + ") / math.log(" + arg(a, 0, "10") + ")", P_MUL);
+            if (name == "exp2") return numVal("2 ^ " + (a.empty() ? "0" : L(a[0], P_POW + 1)), P_POW);
+            if (name == "mod") return numVal((a.empty() ? "0" : L(a[0], P_MUL)) + " % math.abs(" + arg(a, 1, "1") + ")", P_MUL);
+            if (name == "fract") return numVal((a.empty() ? "0" : L(a[0], P_MUL)) + " % 1", P_MUL);
+            throw Unsupported{"MathUtil." + name + "() has no Lua equivalent"};
+        }
         if (n == "Math") {
             static const std::set<std::string> direct = {"floor", "ceil", "abs", "sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "exp", "log",
                 "max", "min"};
@@ -1691,7 +3207,9 @@ private:
         if (n == "Std") {
             if (name == "int") return numVal(useHelper("hx_int") + "(" + argList(a) + ")");
             if (name == "string") return strVal("tostring(" + argList(a) + ")");
-            if (name == "parseFloat" || name == "parseInt") return numVal("tonumber(" + argList(a) + ")");
+            if (name == "parseFloat") return numVal("tonumber(" + argList(a) + ")");
+            if (name == "parseInt") return numVal(useHelper("hx_parseInt") + "(" + argList(a) + ")");
+            if ((name == "isOfType" || name == "is") && a.size() == 2 && (a[1]->k == HxK::Ident || a[1]->k == HxK::Field)) return typeCheck(ev(a[0]), a[1]->s);
             if (name == "random") return numVal("getRandomInt(0, " + (a.empty() ? "0" : L(a[0], P_ADD)) + " - 1)");
             if (name == "downcast" || name == "instance") return ev(a.at(0));
         }
@@ -1722,6 +3240,16 @@ private:
             if (name == "isOdd") return lua(L(a.at(0), P_MUL) + " % 2 ~= 0", P_CMP);
             if (name == "fastSin") return numVal("math.sin(" + argList(a) + ")");
             if (name == "fastCos") return numVal("math.cos(" + argList(a) + ")");
+            if (name == "inBounds") {
+                std::string x = a.empty() ? "0" : L(a[0], P_CMP + 1);
+                std::string out;
+                if (a.size() > 1 && a[1]->k != HxK::Null) out = x + " >= " + L(a[1], P_CMP + 1);
+                if (a.size() > 2 && a[2]->k != HxK::Null) out += (out.empty() ? "" : " and ") + x + " <= " + L(a[2], P_CMP + 1);
+                return lua(out.empty() ? "true" : out, P_AND);
+            }
+            if (name == "wrap" && a.size() == 3) return numVal("(" + L(a[0], P_ADD) + " - " + L(a[1], P_ADD + 1) + ") % (" + L(a[2], P_ADD) + " - " + L(a[1], P_ADD + 1) + " + 1) + " + L(a[1], P_ADD + 1), P_ADD);
+            if (name == "equal") return lua("math.abs(" + (a.empty() ? "0" : L(a[0], P_ADD)) + " - " + (a.size() > 1 ? L(a[1], P_ADD + 1) : "0") + ") < 0.0000001", P_CMP);
+            if (name == "vectorLength") return numVal("math.sqrt((" + arg(a, 0, "0") + ") ^ 2 + (" + arg(a, 1, "0") + ") ^ 2)");
             if (name == "signOf") return numVal("(" + arg(a, 0, "0") + " < 0 and -1 or 1)");
         }
         if (n == "random") {
@@ -1751,7 +3279,10 @@ private:
                 return numVal("getColorFromHex(" + arg(a, 0, "''") + ")");
             }
             if (name == "fromInt") return ev(a.at(0));
+            if (name == "fromRGBFloat") return numVal(useHelper("hx_rgb") + "((" + arg(a, 0, "0") + ") * 255, (" + arg(a, 1, "0") + ") * 255, (" + arg(a, 2, "0") + ") * 255)");
+            if (name == "fromHSB" || name == "fromHSL" || name == "fromCMYK" || name == "interpolate") return numVal(rd(haxeCall(clsVal("FlxColor"), name, a)));
         }
+        if (n == "FlxEase") return numVal("callMethodFromClass('flixel.tweens.FlxEase', " + luaStr(name) + ", {" + argList(a) + "})");
         if (n == "FunkinSprite") return creation(name, a);
         if (n == "FlxTween") return tween(name, a, line);
         if (n == "FlxTimer") {
@@ -1764,14 +3295,26 @@ private:
             }
         }
         if (n == "sound") {
-            if (name == "play") return playSound(a, a.size() > 1 ? a[1] : nullptr, a.size() > 2 ? a[2] : nullptr);
+            if (name == "play") {
+                if (a.size() > 5 && a[5]->k != HxK::Null) return finishedSound(a, a[1], a[5]);
+                return playSound(a, a.size() > 1 ? a[1] : nullptr, a.size() > 2 && a[2]->k != HxK::False ? a[2] : nullptr);
+            }
             if (name == "playMusic") return callVal("playMusic(" + arg(a, 0, "''") + ", " + arg(a, 1, "1") + ", " + arg(a, 2, "true") + ")");
             Val v = clsVal("flixel.FlxG");
             v.segs.push_back({true, ".sound"});
             return callVal("callMethodFromClass('flixel.FlxG', " + luaStr("sound." + name) + ", " + callArgs(a) + ")");
         }
         if (n == "FunkinSound" || n == "FlxSound") {
-            if (name == "playOnce") return playSound(a, a.size() > 1 ? a[1] : nullptr, nullptr);
+            if ((name == "playOnce" || name == "playSoundOnce") && a.size() > 1 && a[1]->k == HxK::ObjLit) {
+                HxPtr volume;
+                HxPtr done;
+                for (size_t i = 0; i < a[1]->keys.size(); i++) {
+                    if (a[1]->keys[i] == "volume") volume = a[1]->list[i];
+                    if (a[1]->keys[i] == "onComplete" && a[1]->list[i]->k != HxK::Null) done = a[1]->list[i];
+                }
+                return finishedSound(a, volume, done);
+            }
+            if (name == "playOnce" || name == "playSoundOnce") return finishedSound(a, a.size() > 1 ? a[1] : nullptr, a.size() > 2 && a[2]->k != HxK::Null ? a[2] : nullptr);
             if (name == "load" && a.size() > 4 && a[4]->k == HxK::True) return playSound(a, a.size() > 1 ? a[1] : nullptr, a.size() > 2 ? a[2] : nullptr);
             if (name == "playMusic") return callVal("playMusic(" + arg(a, 0, "''") + ", 1, true)");
         }
@@ -1789,9 +3332,25 @@ private:
             std::string tag = base.path.substr(0, bar);
             if (name == "cancel") return callVal("cancelTimer(" + tag + ")");
         }
+        if (n == "tweenParam") {
+            if (name == "cancel" || name == "destroy") return callVal(useHelper("hx_cancelTween") + "(" + base.lua + ")");
+        }
+        if (n == "timerParam" && name == "reset") {
+            size_t bar = base.path.find('|');
+            return callVal("runTimer(" + base.path.substr(0, bar) + ", " + arg(a, 0, "1") + ")");
+        }
+        if (n == "Save") return deadVal("Save");
         if (n == "Reflect") {
-            if (name == "field" && a.size() == 2) {
+            if ((name == "field" || name == "getProperty") && a.size() == 2) {
                 Val obj = ev(a[0]);
+                if (obj.k == VK::Ns && obj.cls == "FlxEase") return strVal(L(a[1]));
+                Val held = asObj(obj);
+                if (a[1]->k != HxK::Str && held.k == VK::Obj) {
+                    Val v = held;
+                    v.segs.push_back({true, "."});
+                    v.segs.push_back({false, L(a[1])});
+                    return v;
+                }
                 if (a[1]->k == HxK::Str) return field(obj, a[1]->s, line);
             }
             if (name == "setField" && a.size() == 3 && a[1]->k == HxK::Str) {
@@ -1806,6 +3365,7 @@ private:
                 return callVal(o.lines.empty() ? "" : o.lines.back());
             }
         }
+        if (n == "song") throw Dropped{"song." + name + "()"};
         throw Unsupported{n + "." + name + "() has no Lua equivalent"};
     }
 
@@ -1831,35 +3391,111 @@ private:
         return callVal(out);
     }
 
-    std::string tweenOptions(const HxPtr& options, std::string& onComplete, int line) {
-        if (!options) return "";
+    Val finishedSound(const std::vector<HxPtr>& a, const HxPtr& volume, const HxPtr& done) {
+        if (!done) return playSound(a, volume, nullptr);
+        std::string tag = storedTag("hxSound");
+        std::string fn = callbackFunction(done, "");
+        sounds_ = true;
+        emitPre("hx_sounds[" + tag + "] = " + fn);
+        emitPre("playSound(" + arg(a, 0, "''") + ", " + (volume ? L(volume) : "1") + ", " + tag + ")");
+        Val v = lua(tag);
+        v.tagKind = "sound";
+        return v;
+    }
+
+    Val loadSound(const std::vector<HxPtr>& a) {
+        if (a.empty()) throw Unsupported{"a sound needs a path"};
+        std::string volume = "1";
+        std::string loop = "false";
+        std::string play = "false";
+        HxPtr done;
+        if (a.size() > 1 && a[1]->k == HxK::ObjLit) {
+            for (size_t i = 0; i < a[1]->keys.size(); i++) {
+                const std::string& key = a[1]->keys[i];
+                if (key == "volume") volume = L(a[1]->list[i]);
+                if (key == "looped" || key == "loop") loop = L(a[1]->list[i]);
+                if (key == "autoPlay") play = L(a[1]->list[i]);
+                if (key == "onComplete" && a[1]->list[i]->k != HxK::Null) done = a[1]->list[i];
+            }
+        } else {
+            if (a.size() > 1) volume = L(a[1]);
+            if (a.size() > 2) loop = L(a[2]);
+            if (a.size() > 4 && a[4]->k == HxK::True) play = "true";
+            if (a.size() > 5 && a[5]->k != HxK::Null) done = a[5];
+        }
+        std::string key = L(a[0]);
+        std::vector<std::pair<std::string, std::string>> bring;
+        std::string wanted = wantTag_;
+        wantTag_.clear();
+        std::string callback = done ? haxeCallback(done, bring) : "";
+        wantTag_ = wanted;
+        std::string tag = storedTag("hxSound");
+        std::string name = quoted(tag) ? haxeQuote(tag.substr(1, tag.size() - 2)) : "hx_tag";
+        bring.push_back({"hx_key", key});
+        bring.push_back({"hx_volume", volume});
+        bring.push_back({"hx_loop", loop});
+        if (name == "hx_tag") bring.push_back({"hx_tag", tag});
+        std::string code = "var snd = setVar(" + name + ", FlxG.sound.load(Paths.sound(hx_key), hx_volume, hx_loop));";
+        if (!callback.empty()) code += "\nsnd.onComplete = " + callback + ";";
+        if (play == "true") code += "\nsnd.play();";
+        emitPre(haxeRun(code, bring, {}));
+        Val v = makeTagValue(tag);
+        v.hx = true;
+        return v;
+    }
+
+    std::string haxeCallback(const HxPtr& value, std::vector<std::pair<std::string, std::string>>& bring) {
+        if (value->k == HxK::Func) return bridged(value, bring);
+        if (isMethodRef(value)) return bridgedMethod(value->s);
+        throw Unsupported{"this callback has no Lua equivalent"};
+    }
+
+    struct TweenCalls {
+        std::string options;
+        std::string done;
+        std::string update;
+        std::string start;
+    };
+
+    TweenCalls tweenOptions(const HxPtr& options, const std::string& tag) {
+        TweenCalls out;
+        if (!options || options->k == HxK::Null) return out;
         if (options->k != HxK::ObjLit) throw Unsupported{"tween options must be written inline to convert"};
-        std::string out;
         for (size_t i = 0; i < options->keys.size(); i++) {
             const std::string& key = options->keys[i];
             const HxPtr& value = options->list[i];
-            if (key == "onComplete") {
+            if (key == "onComplete" || key == "onUpdate" || key == "onStart") {
                 if (value->k == HxK::Null) continue;
-                onComplete = callbackFunction(value);
+                (key == "onComplete" ? out.done : key == "onUpdate" ? out.update : out.start) = callbackFunction(value, tag);
                 continue;
             }
-            if (key == "onUpdate" || key == "onStart") {
-                issue(line, "the tween's " + key + " callback has no Lua equivalent and was dropped.");
-                continue;
-            }
-            if (!out.empty()) out += ", ";
-            out += key + " = " + L(value);
+            if (value->k == HxK::Null) continue;
+            if (!out.options.empty()) out.options += ", ";
+            out.options += key + " = " + L(value);
         }
         return out;
     }
 
-    std::string callbackFunction(const HxPtr& value) {
+    void tweenHooks(TweenCalls& calls, const std::string& tag) {
+        auto hook = [&](const std::string& fn, bool& used, const std::string& table, const std::string& key, const std::string& name) {
+            if (fn.empty()) return;
+            used = true;
+            emitPre(table + "[" + tag + "] = " + fn);
+            if (!calls.options.empty()) calls.options += ", ";
+            calls.options += key + " = '" + name + "_" + uniq_ + "'";
+        };
+        hook(calls.start, tweenStarts_, "hx_tweenStarts", "onStart", "hxTweenStart");
+        hook(calls.update, tweenUpdates_, "hx_tweenUpdates", "onUpdate", "hxTweenUpdate");
+        hook(calls.done, tweens_, "hx_tweens", "onComplete", "hxTweenDone");
+    }
+
+    std::string callbackFunction(const HxPtr& value, const std::string& tag) {
         if (value->k == HxK::Func) {
             std::vector<HxParam> none;
             Sym param;
             if (!value->params.empty()) {
                 param.kind = "tweenParam";
-                param.lua = "nil";
+                param.lua = tag.empty() ? "nil" : tag;
             }
             return function(none, value->b, value->params.empty() ? std::map<std::string, Sym>() : std::map<std::string, Sym>{{value->params[0].name, param}});
         }
@@ -1869,94 +3505,149 @@ private:
 
     std::string tweenTarget(const Val& raw) {
         Val v = asObj(raw);
-        if (v.k == VK::Obj) return pathExpr(v);
-        if (v.k == VK::Game && v.segs.empty()) return "";
+        if (!v.dead.empty()) throw Dropped{v.dead};
+        if (v.k == VK::Obj || (v.k == VK::Game && !v.segs.empty())) return pathExpr(v);
+        if (v.k == VK::Game) return "";
+        if (v.k == VK::Lua && !v.str && !v.isNum && !v.arr && !v.map && v.tagKind.empty()) return rd(v);
         throw Unsupported{"only sprites, cameras and characters can be tweened from Lua"};
     }
 
-    Val tween(const std::string& name, const std::vector<HxPtr>& a, int line) {
+    Val tweenVal(const std::string& tag) {
+        Val v = lua(tag);
+        v.tagKind = "tween";
+        return v;
+    }
+
+    static std::string optionTable(const std::string& options) { return options.empty() ? "" : ", {" + options + "}"; }
+
+    Val numTween(const std::vector<HxPtr>& a) {
+        if (a.size() < 3) throw Unsupported{"FlxTween.num() needs two values and a duration"};
+        std::string tag = storedTag("hxTween");
+        TweenCalls calls = tweenOptions(a.size() > 3 ? a[3] : nullptr, tag);
+        std::string fn = "nil";
+        if (a.size() > 4 && a[4]->k != HxK::Null) {
+            if (a[4]->k == HxK::Func) fn = function(a[4]->params, a[4]->b, {});
+            else fn = rd(ev(a[4]));
+        }
+        if (!calls.done.empty()) {
+            tweens_ = true;
+            emitPre("hx_tweens[" + tag + "] = " + calls.done);
+            calls.options += (calls.options.empty() ? "" : ", ") + std::string("onComplete = 'hxTweenDone_") + uniq_ + "'";
+        }
+        if (!calls.update.empty()) throw Unsupported{"FlxTween.num() with onUpdate has no Lua equivalent"};
+        numTweens_ = true;
+        tweenUpdates_ = true;
+        emitPre("hx_numTween(" + tag + ", " + L(a[0]) + ", " + L(a[1]) + ", " + L(a[2]) + ", {" + calls.options + "}, " + fn + ")");
+        return tweenVal(tag);
+    }
+
+    Val shaderTween(const Val& shader, const std::vector<HxPtr>& a) {
+        std::string tag = storedTag("hxTween");
+        TweenCalls calls = tweenOptions(a.size() > 3 ? a[3] : nullptr, tag);
+        if (!calls.update.empty()) throw Unsupported{"onUpdate in a shader tween has no Lua equivalent"};
+        std::string target = tagExpr(shader);
+        numTweens_ = true;
+        shaderTweens_ = true;
+        tweenUpdates_ = true;
+        std::string values;
+        for (size_t i = 0; i < a[1]->keys.size(); i++) values += (i ? ", " : "") + a[1]->keys[i] + " = " + L(a[1]->list[i]);
+        if (!calls.done.empty()) {
+            tweens_ = true;
+            emitPre("hx_tweens[" + tag + "] = " + calls.done);
+        }
+        emitPre("hx_shaderTween(" + tag + ", " + target + ", {" + values + "}, " + L(a[2]) + ", {" + calls.options + "})");
+        return tweenVal(tag);
+    }
+
+    Val tween(const std::string& name, const std::vector<HxPtr>& a, int) {
+        if (name == "cancelTweensOf") {
+            if (a.empty()) throw Unsupported{"FlxTween.cancelTweensOf() needs a target"};
+            Val v = asObj(ev(a[0]));
+            if (!v.dead.empty()) throw Dropped{v.dead};
+            if (v.shader && v.segs.size() == 1) {
+                shaderTweens_ = numTweens_ = tweenUpdates_ = true;
+                return callVal("hx_cancelShaderTweens(" + tagExpr(v) + ")");
+            }
+            if (v.k == VK::Lua && !v.str && !v.isNum && !v.arr) v = heldRef(v);
+            std::string target = v.k == VK::Game && v.segs.empty() ? "" : objArg(v);
+            if (target.empty()) throw Unsupported{"tweens of PlayState can't be cancelled from Lua"};
+            return callVal("callMethodFromClass('flixel.tweens.FlxTween', 'cancelTweensOf', {" + target + (a.size() > 1 ? ", " + L(a[1]) : "") + "})");
+        }
+        if (name == "num") return numTween(a);
         if (name == "tween") {
             if (a.size() < 3) throw Unsupported{"FlxTween.tween() needs a target, values and a duration"};
             Val targetVal = ev(a[0]);
-            std::string target = tweenTarget(targetVal);
+            Val object = asObj(targetVal);
             if (a[1]->k != HxK::ObjLit) throw Unsupported{"tween values must be written inline to convert"};
+            if (object.shader && object.segs.size() == 1) return shaderTween(object, a);
+            std::string target = tweenTarget(targetVal);
             std::string values;
-            std::vector<std::string> sets;
             for (size_t i = 0; i < a[1]->keys.size(); i++) {
                 std::string key = a[1]->keys[i];
                 std::string value = L(a[1]->list[i]);
                 if (target.empty()) {
-                    if (key == "currentCameraZoom" || key == "defaultCameraZoom" || key == "defaultCamZoom") {
-                        sets.push_back("setProperty('defaultCamZoom', " + value + ")");
-                        key = "zoom";
-                    } else {
-                        throw Unsupported{"tweening PlayState." + key + " has no Lua equivalent"};
-                    }
+                    Val prop = gameField(gameRoot(), key);
+                    if (prop.k != VK::Game || prop.segs.size() != 1) throw Unsupported{"tweening PlayState." + key + " has no Lua equivalent"};
+                    key = prop.segs[0].text;
                 }
                 if (!values.empty()) values += ", ";
-                values += (isIdent(key) ? key : "[" + luaStr(key) + "]") + " = " + value;
+                bool plain = isIdent(key) && !kLuaKeywords.count(key);
+                values += (plain ? key : "[" + luaStr(key) + "]") + " = " + value;
             }
-            if (target.empty()) target = "'camGame'";
-            std::string done;
-            std::string options = tweenOptions(a.size() > 3 ? a[3] : nullptr, done, line);
+            if (target.empty()) target = "'game'";
             std::string tag = storedTag("hxTween");
-            if (!done.empty()) {
-                tweens_ = true;
-                emitPre("hx_tweens[" + tag + "] = " + done);
-                if (!options.empty()) options += ", ";
-                options += "onComplete = 'hxTweenDone_" + uniq_ + "'";
-            }
-            for (const std::string& s : sets) emitPre(s);
-            emitPre("startTween(" + tag + ", " + target + ", {" + values + "}, " + L(a[2]) + (options.empty() ? "" : ", {" + options + "}") + ")");
-            Val v = lua(tag);
-            v.tagKind = "tween";
-            return v;
+            TweenCalls calls = tweenOptions(a.size() > 3 ? a[3] : nullptr, tag);
+            tweenHooks(calls, tag);
+            emitPre("startTween(" + tag + ", " + target + ", {" + values + "}, " + L(a[2]) + optionTable(calls.options) + ")");
+            return tweenVal(tag);
         }
         if (name == "color") {
             if (a.size() < 4) throw Unsupported{"FlxTween.color() needs a target, duration and two colors"};
+            if (a[0]->k == HxK::Null) throw Unsupported{"FlxTween.color() without a target has no Lua equivalent"};
             Val targetObj = asObj(ev(a[0]));
             std::string target = tweenTarget(targetObj);
+            std::string tag = storedTag("hxTween");
             std::string done;
             std::string ease = "'linear'";
-            if (a.size() > 4) {
+            if (a.size() > 4 && a[4]->k != HxK::Null) {
                 if (a[4]->k != HxK::ObjLit) throw Unsupported{"tween options must be written inline to convert"};
                 for (size_t i = 0; i < a[4]->keys.size(); i++) {
                     if (a[4]->keys[i] == "ease") ease = L(a[4]->list[i]);
-                    if (a[4]->keys[i] == "onComplete" && a[4]->list[i]->k != HxK::Null) done = callbackFunction(a[4]->list[i]);
+                    if (a[4]->keys[i] == "onComplete" && a[4]->list[i]->k != HxK::Null) done = callbackFunction(a[4]->list[i], tag);
                 }
             }
-            std::string tag = storedTag("hxTween");
             if (!done.empty()) {
                 tweens_ = true;
                 tweenEvents_ = true;
                 emitPre("hx_tweens[" + tag + "] = " + done);
             }
-            emitPre("setProperty(" + joinPath(targetObj, ".color") + ", " + colorNumber(a[2]) + ")");
+            emitPre("setProperty(" + (targetObj.k == VK::Obj ? joinPath(targetObj, ".color") : target + " .. '.color'") + ", " + colorNumber(a[2]) + ")");
             emitPre("doTweenColor(" + tag + ", " + target + ", " + colorHex(a[3]) + ", " + L(a[1]) + ", " + ease + ")");
-            Val v = lua(tag);
-            v.tagKind = "tween";
-            return v;
+            return tweenVal(tag);
         }
         if (name == "angle") {
             if (a.size() < 4) throw Unsupported{"FlxTween.angle() needs a target, two angles and a duration"};
             Val targetObj = asObj(ev(a[0]));
             std::string target = tweenTarget(targetObj);
-            std::string done;
-            std::string options = tweenOptions(a.size() > 4 ? a[4] : nullptr, done, line);
             std::string tag = storedTag("hxTween");
-            if (!done.empty()) {
-                tweens_ = true;
-                emitPre("hx_tweens[" + tag + "] = " + done);
-                if (!options.empty()) options += ", ";
-                options += "onComplete = 'hxTweenDone_" + uniq_ + "'";
-            }
-            emitPre("setProperty(" + joinPath(targetObj, ".angle") + ", " + L(a[1]) + ")");
-            emitPre("startTween(" + tag + ", " + target + ", {angle = " + L(a[2]) + "}, " + L(a[3]) + (options.empty() ? "" : ", {" + options + "}") + ")");
-            Val v = lua(tag);
-            v.tagKind = "tween";
-            return v;
+            TweenCalls calls = tweenOptions(a.size() > 4 ? a[4] : nullptr, tag);
+            tweenHooks(calls, tag);
+            emitPre("setProperty(" + (targetObj.k == VK::Obj ? joinPath(targetObj, ".angle") : target + " .. '.angle'") + ", " + L(a[1]) + ")");
+            emitPre("startTween(" + tag + ", " + target + ", {angle = " + L(a[2]) + "}, " + L(a[3]) + optionTable(calls.options) + ")");
+            return tweenVal(tag);
         }
-        throw Unsupported{"FlxTween." + name + "() has no Lua equivalent"};
+        if (name == "shake" && a.size() >= 3) {
+            return callVal("callMethodFromClass('flixel.tweens.FlxTween', 'shake', {" + objArg(asObj(ev(a[0]))) + ", " + L(a[1]) + ", " + L(a[2]) + "})");
+        }
+        std::vector<std::pair<std::string, std::string>> bring;
+        std::set<std::string> imports;
+        std::string tag = storedTag("hxTween");
+        std::string code = "FlxTween." + name + "(";
+        for (size_t i = 0; i < a.size(); i++) code += (i ? ", " : "") + haxeArg(a[i], bring, imports);
+        std::string id = quoted(tag) ? haxeQuote(tag.substr(1, tag.size() - 2)) : "hx_tag";
+        if (id == "hx_tag") bring.push_back({"hx_tag", tag});
+        emitPre(haxeRun("setVar(" + id + ", " + code + "));", bring, imports));
+        return tweenVal(tag);
     }
 
     void startTimer(const std::string& tag, const HxPtr& time, const HxPtr& fn, const HxPtr& loops, int) {
@@ -1994,6 +3685,13 @@ private:
     }
 
     Val objMethod(const Val& v, const std::string& name, const std::vector<HxPtr>& a, int line) {
+        if (v.shader && v.segs.size() == 1) {
+            if ((name == "setFloat" || name == "setInt" || name == "setBool" || name == "setFloatArray" || name == "setIntArray" || name == "setBoolArray" ||
+                 name == "getFloat" || name == "getInt" || name == "getBool" || name == "getFloatArray"))
+                return callVal("callMethod(" + member(tagExpr(v), name) + ", {" + argList(a) + "})");
+        }
+        if (needsHaxe(a) && name != "loadGraphic") return haxeCall(v, name, a);
+        if (!v.segs.empty() && v.segs.back().lit && (v.segs.back().text == ".onFinish" || v.segs.back().text == ".onFrameChange")) return haxeCall(v, name, a);
         Val head = v;
         head.segs.resize(1);
         std::string tag = tagExpr(head);
@@ -2002,11 +3700,64 @@ private:
         if (direct && !cam.empty()) {
             if (name == "flash") return callVal("cameraFlash(" + luaStr(cam) + ", " + (a.empty() ? "'FFFFFF'" : colorHex(a[0])) + ", " + arg(a, 1, "1") + ", " + arg(a, 3, "false") + ")");
             if (name == "shake") return callVal("cameraShake(" + luaStr(cam) + ", " + arg(a, 0, "0.05") + ", " + arg(a, 1, "0.5") + ")");
-            if (name == "fade") return callVal("cameraFade(" + luaStr(cam) + ", " + (a.empty() ? "'000000'" : colorHex(a[0])) + ", " + arg(a, 1, "1") + ", true)");
+            if (name == "fade") return callVal("cameraFade(" + luaStr(cam) + ", " + (a.empty() ? "'000000'" : colorHex(a[0])) + ", " + arg(a, 1, "1") + ", true" + (a.size() > 2 && L(a[2]) != "false" ? ", " + L(a[2]) : "") + ")");
         }
         if (direct) {
             if (name == "loadGraphic") {
                 emitPre("loadGraphic(" + tag + ", " + arg(a, 0, "''") + (a.size() > 2 ? ", " + L(a[2]) + ", " + arg(a, 3, "0") : "") + ")");
+                return v;
+            }
+            if (name == "loadTexture") {
+                emitPre("loadGraphic(" + tag + ", " + arg(a, 0, "''") + ")");
+                return v;
+            }
+            if (name == "playSingAnimation") {
+                std::string sing = useHelper("hx_sing") + "(" + argList(a) + ")";
+                return callVal("playAnim(" + tag + ", " + sing + ", true)");
+            }
+            if (name == "getCameraPosition") return lua(useHelper("hx_cameraPoint") + "(" + tag + ")");
+            if (name == "getDefaultSymbol" && !literalTag(v).empty()) return strVal("getProperty(" + joinPath(head, ".anim.curSymbol.name") + ")");
+            static const std::set<std::string> atlasOnly = {"getDefaultSymbol", "getFramesWithKeyword", "getSymbol", "getFirstElement", "scaleElement"};
+            if (atlasOnly.count(name)) throw Dropped{"sprite." + name + "()"};
+            if ((name == "addShader" || name == "removeShader") && a.size() >= 1 && codename_) {
+                Val shader = asObj(ev(a[0]));
+                if (shader.k != VK::Obj) throw Unsupported{"this shader can't be reached from Lua"};
+                std::vector<std::pair<std::string, std::string>> bring;
+                std::set<std::string> imports;
+                std::string camera = haxeOf(v, bring, imports);
+                std::string held = haxeOf(shader, bring, imports);
+                std::string body = "var cam = " + camera + "; var shader = " + held + "; var list = cam.filters != null ? cam.filters : []; ";
+                if (name == "addShader") body += "list.push(new ShaderFilter(shader)); cam.filters = list;";
+                else body += "cam.filters = list.filter(function(f) return f.shader != shader);";
+                return callVal(haxeRun(body, bring, imports));
+            }
+            if (codename_ && name == "makeSolid") {
+                emitPre("makeGraphic(" + tag + ", " + arg(a, 0, "1") + ", " + arg(a, 1, "1") + ", " + (a.size() > 2 ? colorHex(a[2]) : "'FFFFFF'") + ")");
+                return v;
+            }
+            if (codename_ && name == "loadSprite") {
+                emitPre("loadFrames(" + tag + ", " + arg(a, 0, "''") + ")");
+                return v;
+            }
+            if (codename_ && name == "addAnim") {
+                bool picked = a.size() > 5 && a[5]->k != HxK::Null;
+                std::string loop = a.size() > 3 && a[3]->k != HxK::Null ? L(a[3]) : "false";
+                std::string fps = arg(a, 2, "24");
+                std::string id = arg(a, 0, "''");
+                if (picked) emitPre("addAnimationByIndices(" + tag + ", " + id + ", " + arg(a, 1, "''") + ", " + L(a[5]) + ", " + fps + ", " + loop + ")");
+                std::string plain = "addAnimationByPrefix(" + tag + ", " + id + ", " + arg(a, 1, "''") + ", " + fps + ", " + loop + ")";
+                std::string x = arg(a, 6, "0");
+                std::string y = arg(a, 7, "0");
+                if (x == "0" && y == "0") return picked ? noneVal() : callVal(plain);
+                if (!picked) emitPre(plain);
+                return callVal("addOffset(" + tag + ", " + id + ", " + x + ", " + y + ")");
+            }
+            if (name == "loadSparrow" || name == "loadPacker") {
+                emitPre("loadFrames(" + tag + ", " + arg(a, 0, "''") + (name == "loadPacker" ? ", 'packer'" : ", 'sparrow'") + ")");
+                return v;
+            }
+            if (name == "loadTextureAtlas") {
+                emitPre("makeFlxAnimateSprite(" + tag + ", getProperty(" + joinPath(head, ".x") + "), getProperty(" + joinPath(head, ".y") + "), " + arg(a, 0, "''") + ")");
                 return v;
             }
             if (name == "makeGraphic" || name == "makeSolidColor") {
@@ -2027,6 +3778,14 @@ private:
             if (name == "dance") {
                 std::string t = literalTag(v);
                 if (t == "boyfriend" || t == "dad" || t == "gf" || t.empty()) return callVal("characterDance(" + tag + ")");
+            }
+            if (name == "getAnimName") return strVal("getProperty(" + joinPath(head, ".animation.curAnim.name") + ")");
+            if (name == "isAnimFinished") return lua("getProperty(" + joinPath(head, ".animation.curAnim.finished") + ")");
+            if (name == "hasAnimation" || name == "hasAnim") return lua("callMethod(" + joinPath(head, ".animation.exists") + ", {" + arg(a, 0, "''") + "})");
+            if (name == "applyStageMatrix" || name == "initVars" || name == "setAnimationOffsets") throw Dropped{"FunkinSprite." + name + "()"};
+            if (name == "getMidpoint" || name == "getGraphicMidpoint") {
+                std::string kind = name == "getMidpoint" ? "getMidpoint" : "getGraphicMidpoint";
+                return lua("{x = " + kind + "X(" + tag + "), y = " + kind + "Y(" + tag + ")}");
             }
             if (name == "getCurrentAnimation") return strVal("getProperty(" + joinPath(head, ".animation.curAnim.name") + ")");
             if (name == "isAnimationFinished") return lua("getProperty(" + joinPath(head, ".animation.curAnim.finished") + ")");
@@ -2061,9 +3820,30 @@ private:
                 }
                 return callVal("addAnimationByIndices(" + tag + ", " + arg(a, 0, "''") + ", " + arg(a, 1, "''") + ", " + indices + ", " + arg(a, 4, "24") + ", " + arg(a, 5, "true") + ")");
             }
+            if (name == "addBySymbol" || name == "addBySymbolIndices") {
+                std::string lit = literalTag(head);
+                if (lit.empty()) throw Dropped{"animation." + name + "()"};
+                bool picked = name == "addBySymbolIndices";
+                std::string code = (picked ? "addAnimationBySymbolIndices(" : "addAnimationBySymbol(") + tag;
+                for (size_t i = 0; i < a.size() && i < (picked ? 5u : 4u); i++) code += ", " + L(a[i]);
+                return callVal(code + ")");
+            }
             if (name == "add") return callVal("addAnimation(" + tag + ", " + arg(a, 0, "''") + ", " + arg(a, 1, "{}") + ", " + arg(a, 2, "24") + ", " + arg(a, 3, "true") + ")");
         }
+        if (subIs(v, ".animation.curAnim") && name == "finish") return callVal("callMethod(" + joinPath(v, ".finish") + ", {})");
+        if (name == "copyFrom" && a.size() == 1) {
+            Val other = ev(a[0]);
+            Val from = asObj(other);
+            std::string x = from.k == VK::Obj ? "getProperty(" + joinPath(from, ".x") + ")" : prefix(other) + ".x";
+            std::string y = from.k == VK::Obj ? "getProperty(" + joinPath(from, ".y") + ")" : prefix(other) + ".y";
+            emitPre("setProperty(" + joinPath(v, ".x") + ", " + x + ")");
+            return callVal("setProperty(" + joinPath(v, ".y") + ", " + y + ")");
+        }
         if (name == "set" && a.size() <= 2) {
+            if (a.empty()) {
+                emitPre("setProperty(" + joinPath(v, ".x") + ", 0)");
+                return callVal("setProperty(" + joinPath(v, ".y") + ", 0)");
+            }
             if (subIs(v, ".scale")) return callVal("scaleObject(" + tag + ", " + arg(a, 0, "1") + ", " + (a.size() > 1 ? L(a[1]) : arg(a, 0, "1")) + ", false)");
             if (subIs(v, ".scrollFactor")) return callVal("setScrollFactor(" + tag + ", " + arg(a, 0, "1") + ", " + (a.size() > 1 ? L(a[1]) : arg(a, 0, "1")) + ")");
             std::string x = arg(a, 0, "0");
@@ -2076,21 +3856,32 @@ private:
     }
 
     Val luaMethod(const Val& base, const std::string& name, const std::vector<HxPtr>& a, int line) {
+        if (!base.dead.empty()) return base;
+        if ((name == "put" || name == "putWeak") && a.empty()) return noneVal();
+        static const std::set<std::string> ansi = {"bold", "dim", "italic", "underline", "inverse", "hidden", "strikethrough", "reset", "black", "red", "green",
+            "yellow", "blue", "magenta", "cyan", "white", "toFlxSoundAsset", "toFlxGraphicAsset"};
+        if (a.empty() && (ansi.count(name) || name.compare(0, 3, "bg_") == 0)) return base;
         std::string b = prefix(base);
+        if (hasFunction(a) && base.tagKind.empty() && !base.arr && !base.map && name != "filter" && name != "map" && name != "sort" && name != "push")
+        {
+            if (name == "forEachLayer" || name == "forEachFrame" || name == "forEachElement") throw Dropped{"timeline." + name + "()"};
+            throw Unsupported{name + "() takes a function here, so it stays in Haxe"};
+        }
         if (base.tagKind == "tween") {
-            if (name == "cancel") return callVal("cancelTween(" + b + ")");
+            if (name == "cancel" || name == "destroy") return callVal(useHelper("hx_cancelTween") + "(" + b + ")");
             throw Unsupported{"tween." + name + "() has no Lua equivalent"};
         }
         if (base.tagKind == "timer") {
             if (name == "start") {
                 startTimer(b, a.size() > 0 ? a[0] : nullptr, a.size() > 1 ? a[1] : nullptr, a.size() > 2 ? a[2] : nullptr, line);
-                return noneVal();
+                return base;
             }
-            if (name == "cancel") return callVal("cancelTimer(" + b + ")");
+            if (name == "cancel" || name == "destroy") return callVal("cancelTimer(" + b + ")");
+            if (name == "reset") return callVal("runTimer(" + b + ", " + arg(a, 0, "1") + ")");
             throw Unsupported{"timer." + name + "() has no Lua equivalent"};
         }
         if (base.tagKind == "sound") {
-            if (name == "stop") return callVal("stopSound(" + b + ")");
+            if (name == "stop" || name == "destroy" || name == "kill") return callVal("stopSound(" + b + ")");
             if (name == "pause") return callVal("pauseSound(" + b + ")");
             if (name == "resume" || name == "play") return callVal("resumeSound(" + b + ")");
             if (name == "fadeOut") return callVal("soundFadeOut(" + b + ", " + arg(a, 0, "1") + ", " + arg(a, 1, "0") + ")");
@@ -2151,6 +3942,7 @@ private:
         if (name == "get") return lua(b + "[" + arg(a, 0, "nil") + "]");
         if (name == "set") {
             helpers_.insert("hx_set");
+            if (a.empty()) throw Unsupported{"set() needs a value"};
             return callVal("hx_set(" + b + ", " + argList(a) + ")");
         }
         if (name == "exists") return lua(b + "[" + arg(a, 0, "nil") + "] ~= nil", P_CMP);
@@ -2192,9 +3984,10 @@ private:
                 return noneVal();
             }
             cancelUsed_ = true;
-            if (eventKind_ == "note") issue(line, "Psych can't cancel a note hit; Function_Stop is returned, but the hit still counts.");
             return callVal("hx_stop = true");
         }
+        if ((name == "cancelAnim" || name == "preventAnim") && (eventCall_ == "goodNoteHitPre" || eventCall_ == "opponentNoteHitPre"))
+            return callVal("setPropertyFromGroup('notes', id, 'noAnimation', true)");
         if (name == "cancelAnim" || name == "preventAnim" || name == "cancelStrumGlow" || name == "preventStrumGlow" || name == "preventDeletion" ||
             name == "cancelDeletion") {
             issue(line, "event." + name + "() has no Psych equivalent and was dropped.");
@@ -2260,6 +4053,16 @@ private:
                 return;
             }
             if (s->kind == "event" || s->kind == "self") throw Unsupported{"this can't be reassigned in Lua"};
+            if (!s->dead.empty()) {
+                if (!value.dead.empty() || (value.k == VK::Lua && value.lua == "nil")) return;
+                throw Dropped{s->dead};
+            }
+            if (!value.dead.empty()) {
+                noteDead(value.dead);
+                if (s->spr && s->lit) return;
+                out.line(s->lua + " = nil");
+                return;
+            }
             if (s->spr && s->lit) {
                 if (value.k == VK::Obj && value.segs.size() == 1 && value.segs[0].lit && luaStr(value.segs[0].text) == s->lua) return;
                 throw Unsupported{"a sprite field can't be pointed at another object in Lua"};
@@ -2269,6 +4072,8 @@ private:
                 if (value.k == VK::Obj && value.segs.size() == 1) {
                     s->spr = true;
                     s->text = value.text;
+                    s->hx = s->hx || value.hx;
+                    s->shader = s->shader || value.shader;
                     out.line(s->lua + " = " + tagExpr(value));
                     return;
                 }
@@ -2294,6 +4099,52 @@ private:
     }
 
     void assignVal(const Val& target, const std::string& op, const Val& value, Out& out, int line) {
+        if (!target.dead.empty()) throw Dropped{target.dead};
+        if (target.path.compare(0, 9, "readonly:") == 0) throw Dropped{"changing " + target.path.substr(9)};
+        if (target.path.compare(0, 6, "layer:") == 0) {
+            std::string key = target.path.substr(6);
+            if (quoted(key) && value.isNum) zIndex_[key.substr(1, key.size() - 2)] = std::strtod(value.lua.c_str(), nullptr) >= opt_.characterLayer ? "true" : "false";
+            layered_ = true;
+            out.line("hx_z[" + key + "] = " + (op == "=" ? rd(value) : compound(op, target.lua, value)));
+            return;
+        }
+        if (target.path.compare(0, 7, "suffix:") == 0) {
+            std::string field = target.path.substr(7);
+            std::string text = rd(value, P_CAT);
+            auto joined = [&](const std::string& head) {
+                return quoted(text) ? luaStr(head + text.substr(1, text.size() - 2)) : luaStr(head) + " .. " + text;
+            };
+            const std::string over = "setPropertyFromClass('substates.GameOverSubstate', ";
+            if (field == "GameOverSubstate.blueBallSuffix") out.line(over + "'deathSoundName', " + joined("fnf_loss_sfx") + ")");
+            else if (field == "GameOverSubstate.musicSuffix") {
+                out.line(over + "'loopSoundName', " + joined("gameOver") + ")");
+                out.line(over + "'endSoundName', " + joined("gameOverEnd") + ")");
+            } else if (field == "PauseSubState.musicSuffix") out.line("setPropertyFromClass('substates.PauseSubState', 'songName', " + joined("breakfast") + ")");
+            else throw Dropped{"changing " + field};
+            return;
+        }
+        if (target.path.compare(0, 6, "strum:") == 0) {
+            std::string next = op == "=" ? rd(value) : compound(op, target.lua, value);
+            out.line(useHelper("hx_moveStrums") + "(" + luaStr(target.cls) + ", " + luaStr(target.path.substr(6)) + ", " + next + ")");
+            return;
+        }
+        if (!value.dead.empty()) {
+            if (target.k == VK::Obj || target.k == VK::Game || target.k == VK::Cls) throw Dropped{value.dead};
+        }
+        if (target.k == VK::Lua && target.path.compare(0, 7, "shader:") == 0) {
+            std::string name = target.path.substr(7);
+            Val next = value;
+            if (op != "=") next = numVal(compound(op, target.lua, value));
+            out.line(shaderWrite(target.cls, name, next));
+            return;
+        }
+        if (target.k == VK::Obj && target.shader && !target.path.empty() && target.path != "data") {
+            Val head = target;
+            head.segs.resize(1);
+            if (op != "=") throw Unsupported{"this shader value can't be changed from Lua"};
+            out.line(shaderWrite(tagExpr(head), target.path, value));
+            return;
+        }
         switch (target.k) {
             case VK::Obj: {
                 if (target.segs.size() < 2) throw Unsupported{"a sprite can't be replaced in Lua"};
@@ -2318,16 +4169,14 @@ private:
                         out.line("loadFrames(" + tag + ", " + rd(value) + ")");
                         return;
                     }
-                    if (last.text == ".zIndex") {
-                        std::string t = literalTag(owner);
-                        if (!t.empty() && value.isNum) {
-                            double z = std::strtod(value.lua.c_str(), nullptr);
-                            zIndex_[t] = z >= opt_.characterLayer ? "true" : "false";
-                        }
-                        issue(line, "zIndex has no Lua equivalent; the sprite is added in front of or behind the characters instead.");
+                    if (last.text == ".shader") {
+                        Val held = asObj(value);
+                        if (held.k == VK::Obj) out.line("setProperty(" + pathExpr(target) + ", " + objArg(held) + ", false, true)");
+                        else if (value.k == VK::Lua && value.lua == "nil") out.line("setProperty(" + pathExpr(target) + ", nil)");
+                        else if (value.k == VK::Lua && !value.call) out.line("setProperty(" + pathExpr(target) + ", instanceArg(" + rd(value) + "), false, true)");
+                        else throw Unsupported{"this shader can't be reached from Lua"};
                         return;
                     }
-                    if (last.text == ".shader") throw Unsupported{"shaders are set from Haxe code"};
                     if (last.text == ".color" && op == "=") {
                         std::string c;
                         if (!value.hex.empty()) c = "getColorFromHex(" + luaStr(value.hex) + ")";
@@ -2337,14 +4186,26 @@ private:
                     }
                 }
                 std::string path = pathExpr(target);
-                if (op == "=") out.line("setProperty(" + path + ", " + rd(value) + ")");
+                static const std::set<std::string> objects = {".frames", ".frame", ".graphic", ".clipRect", ".onComplete", ".finishCallback"};
+                Val held = asObj(value);
+                bool object = held.k == VK::Obj && (held.segs.size() == 1 || (last.lit && objects.count(last.text)));
+                if (op == "=" && object) out.line("setProperty(" + path + ", " + objArg(held) + ", false, true)");
+                else if (op == "=") out.line("setProperty(" + path + ", " + rd(value) + ")");
                 else out.line("setProperty(" + path + ", " + compound(op, "getProperty(" + path + ")", value) + ")");
                 return;
             }
             case VK::Game: {
                 if (target.segs.empty()) throw Unsupported{"PlayState can't be replaced"};
                 std::string path = pathExpr(target);
-                if (op == "=") out.line("setProperty(" + path + ", " + rd(value) + ")");
+                Val held = asObj(value);
+                if (target.segs.size() == 1 && target.segs[0].lit && isIdent(target.segs[0].text) && !kPlayFields.count(target.segs[0].text)) {
+                    if (!codename_) throw Dropped{"PlayState." + target.segs[0].text};
+                    if (held.k == VK::Obj && held.segs.size() == 1) throw Dropped{"PlayState." + target.segs[0].text};
+                    out.line("setVar(" + path + ", " + (op == "=" ? rd(value) : compound(op, "getVar(" + path + ")", value)) + ")");
+                    return;
+                }
+                if (op == "=" && held.k == VK::Obj && held.segs.size() == 1) out.line("setProperty(" + path + ", " + objArg(held) + ", false, true)");
+                else if (op == "=") out.line("setProperty(" + path + ", " + rd(value) + ")");
                 else out.line("setProperty(" + path + ", " + compound(op, "getProperty(" + path + ")", value) + ")");
                 return;
             }
@@ -2358,6 +4219,10 @@ private:
             }
             case VK::Lua: {
                 if (target.call) throw Unsupported{"this value can't be assigned in Lua"};
+                if (value.dead.size()) {
+                    out.line(target.lua + " = nil");
+                    return;
+                }
                 if (target.tagKind == "sound") throw Unsupported{"sound fields are set with Lua functions"};
                 std::string current = target.lua;
                 if (current.compare(0, 15, "getSoundVolume(") == 0) {
@@ -2370,6 +4235,22 @@ private:
                 return;
             }
             case VK::Event:
+                if (eventKind_ == "note") {
+                    auto hit = hitFields().find(target.path);
+                    bool early = eventCall_ == "goodNoteHitPre" || eventCall_ == "opponentNoteHitPre" || eventCall_ == "onSpawnNote";
+                    std::string note = hit != hitFields().end() && early ? hit->second : noteField(target.path);
+                    if (target.path == "healthChange" && eventCall_ == "noteMiss" && op == "=") {
+                        std::string change = rd(value, P_ADD + 1);
+                        if (!change.empty() && change[0] == '-') change = "(" + change + ")";
+                        out.line("addHealth(getPropertyFromGroup('notes', id, 'missHealth')" + (change == "0" ? "" : " + " + change) + ")");
+                        return;
+                    }
+                    if (!note.empty()) {
+                        std::string current = "getPropertyFromGroup('notes', id, " + luaStr(note) + ")";
+                        out.line("setPropertyFromGroup('notes', id, " + luaStr(note) + ", " + (op == "=" ? rd(value) : compound(op, current, value)) + ")");
+                        return;
+                    }
+                }
                 issue(line, "changing event." + target.path + " has no Psych equivalent and was dropped.");
                 return;
             default:
@@ -2388,7 +4269,11 @@ private:
             }
             Sym& s = declare(params[i].name);
             applyType(s, params[i].type, nullptr);
-            if (typeIsSprite(params[i].type)) s.spr = true;
+            if (looksSprite(params[i].name, params[i].type)) {
+                s.spr = true;
+                s.hx = typeIsHeld(params[i].type) || params[i].type.empty();
+            }
+            if (shaderName(params[i].type)) s.spr = s.hx = s.shader = true;
             names += s.lua;
         }
         for (const auto& b : bind) {
@@ -2413,7 +4298,15 @@ private:
             Sym* s = findSym(p.name);
             std::vector<std::string> pre;
             pre_ = &pre;
-            std::string value = L(p.value);
+            std::string value = "nil";
+            try {
+                value = L(p.value);
+            } catch (const Unsupported&) {
+                pre.clear();
+            } catch (const Dropped&) {
+                pre.clear();
+            }
+            if (value == "nil") continue;
             for (const std::string& l : pre) o.line(l);
             o.line("if " + s->lua + " == nil then " + s->lua + " = " + value + " end");
         }
@@ -2440,6 +4333,14 @@ private:
     std::string haxeFor(const HxPtr& n, std::string& bring) {
         std::string text = src_.substr(n->start, n->end - n->start);
         std::set<std::string> brought;
+        std::set<std::string> imports;
+        std::set<std::string> bridgedCalls;
+        std::set<std::string> local;
+        walk(n, [&](const HxPtr& x) {
+            if (x->k == HxK::Var || x->k == HxK::For) for (const std::string& name : x->names) local.insert(name);
+            if (x->k == HxK::Func) for (const HxParam& q : x->params) local.insert(q.name);
+        });
+        auto identChar = [](char ch) { return std::isalnum(static_cast<unsigned char>(ch)) || ch == '_'; };
         std::string out;
         size_t i = 0;
         while (i < text.size()) {
@@ -2469,20 +4370,33 @@ private:
                     out.erase(out.size() - 5);
                     member = false;
                 }
-                if (!member) {
-                    Sym* s = findSym(word);
-                    if (!s) {
+                size_t after = j;
+                while (after < text.size() && text[after] == ' ') after++;
+                bool key = after < text.size() && text[after] == ':' && !out.empty() && (out.find_last_not_of(" \n\t\r") != std::string::npos) &&
+                    (out[out.find_last_not_of(" \n\t\r")] == '{' || out[out.find_last_not_of(" \n\t\r")] == ',');
+                if (!member && !key) {
+                    Sym* s = local.count(word) ? nullptr : findSym(word);
+                    if (!s && !local.count(word)) {
                         auto f = fields_.find(word);
                         if (f != fields_.end()) s = &f->second;
                     }
-                    if (s && s->kind != "event" && s->kind != "timerParam" && s->kind != "tweenParam") {
+                    if (s && !s->dead.empty()) throw Dropped{s->dead};
+                    if (s && s->kind == "event") throw Dropped{"the event object"};
+                    if (s && (s->bound || s->kind == "timerParam" || s->kind == "tweenParam")) {
+                        size_t k = j;
+                        while (k < text.size() && (text[k] == '.' || identChar(text[k]))) k++;
+                        throw Dropped{text.substr(i, k - i)};
+                    }
+                    if (s) {
                         if (s->kind == "self") {
-                            out += "game.getLuaObject(hx_self)";
+                            imports.insert("psychlua.LuaUtils");
+                            out += "LuaUtils.getObjectDirectly(hx_self)";
                             brought.insert("hx_self");
                         } else if (s->spr && s->lit) {
                             out += "game.getLuaObject(\"" + s->lua.substr(1, s->lua.size() - 2) + "\")";
                         } else if (s->spr) {
-                            out += "game.getLuaObject(" + s->lua + ")";
+                            imports.insert("psychlua.LuaUtils");
+                            out += "LuaUtils.getObjectDirectly(" + s->lua + ")";
                             brought.insert(s->lua);
                         } else {
                             out += s->lua;
@@ -2491,7 +4405,32 @@ private:
                         i = j;
                         continue;
                     }
-                    if (methods_.count(word) && j < text.size() && text[j] == '(') issue(n->line, word + "() is a Lua function now and can't be called from the Haxe code kept in runHaxeCode.");
+                    if (methods_.count(word) && j < text.size() && text[j] == '(' && !local.count(word)) {
+                        bridge_ = true;
+                        registered_.insert(word);
+                        size_t k = j + 1;
+                        while (k < text.size() && std::isspace(static_cast<unsigned char>(text[k]))) k++;
+                        out += "hx_" + word + "(";
+                        bridgedCalls.insert(word);
+                        i = j + 1;
+                        continue;
+                    }
+                    if (!local.count(word)) {
+                        std::string gone = missingClass(word);
+                        if (!gone.empty()) throw Dropped{gone};
+                        if (std::isupper(static_cast<unsigned char>(word[0]))) {
+                            auto known = kHaxePaths.find(word);
+                            std::string imp = importOf(word);
+                            std::string path = known != kHaxePaths.end() ? known->second : imp.empty() ? "" : psychClass(imp);
+                            std::string last = lastSegment(path);
+                            if (!path.empty() && path.compare(0, 7, "funkin.") != 0 && !kHaxeGlobals.count(last)) {
+                                imports.insert(path);
+                                out += last;
+                                i = j;
+                                continue;
+                            }
+                        }
+                    }
                     if (kind_ == "stage" && !codename_) {
                         if (word == "getBoyfriend" || word == "getDad" || word == "getGirlfriend") {
                             size_t k = j;
@@ -2502,7 +4441,8 @@ private:
                             }
                         }
                         if (word == "getNamedProp") {
-                            out += "game.getLuaObject";
+                            imports.insert("psychlua.LuaUtils");
+                            out += "LuaUtils.getObjectDirectly";
                             i = j;
                             continue;
                         }
@@ -2517,8 +4457,9 @@ private:
         }
         static const std::vector<std::pair<std::string, std::string>> swaps = {{"PlayState.instance.currentStage.getBoyfriend()", "game.boyfriend"},
             {"PlayState.instance.currentStage.getDad()", "game.dad"}, {"PlayState.instance.currentStage.getGirlfriend()", "game.gf"},
-            {"PlayState.instance.currentStage.getNamedProp(", "game.getLuaObject("}, {"PlayState.instance", "game"}, {".playAnimation(", ".playAnim("},
-            {"Conductor.instance.", "Conductor."}, {"FunkinSprite", "FlxSprite"}, {"currentCameraZoom", "defaultCamZoom"}};
+            {"PlayState.instance.currentStage.getNamedProp(", "getVar("}, {"PlayState.instance", "game"}, {".playAnimation(", ".playAnim("},
+            {"Conductor.instance.", "Conductor."}, {"FunkinSprite", "FlxSprite"}, {"currentCameraZoom", "defaultCamZoom"},
+            {"Conductor.currentBeat", "game.curBeat"}, {"Conductor.currentStep", "game.curStep"}, {"FunkinSound", "FlxSound"}};
         for (const auto& s : swaps) {
             size_t pos = 0;
             while ((pos = out.find(s.first, pos)) != std::string::npos) {
@@ -2526,6 +4467,18 @@ private:
                 pos += s.second.size();
             }
         }
+        std::string head;
+        for (const std::string& path : imports) head += "import " + path + ";\n";
+        for (const std::string& name : bridgedCalls) {
+            size_t count = 0;
+            for (const HxMember& m : script_.members) if (m.isFunction && m.name == name) count = m.params.size();
+            std::string params;
+            for (size_t k = 0; k < count; k++) params += (k ? ", ?p" : "?p") + std::to_string(k + 1);
+            std::string plain;
+            for (size_t k = 0; k < count; k++) plain += ", p" + std::to_string(k + 1);
+            head += "function hx_" + name + "(" + params + ") return parentLua.call(\"hxCall_" + uniq_ + "\", [\"" + name + "\"" + plain + "]);\n";
+        }
+        out = head + out;
         bring.clear();
         for (const std::string& b : brought) {
             if (!bring.empty()) bring += ", ";
@@ -2542,6 +4495,41 @@ private:
         return "[" + eq + "[" + text + "]" + eq + "]";
     }
 
+    Sym* luaTarget(const HxPtr& t) {
+        std::string name = assignedName(t);
+        if (name.empty()) return nullptr;
+        Sym* s = t->k == HxK::Ident ? findSym(name) : nullptr;
+        if (!s) {
+            auto f = fields_.find(name);
+            if (f != fields_.end()) s = &f->second;
+        }
+        if (!s || s->spr || s->bound || !s->kind.empty() || !s->dead.empty()) return nullptr;
+        return s;
+    }
+
+    void dropped(const HxPtr& n, Out& out, const std::string& what) {
+        noteDead(what);
+        if (n->k == HxK::Var) {
+            for (const std::string& name : n->names) {
+                if (findSym(name) && scopes_.back().count(name) && scopes_.back()[name].dead.empty() && n->names.size() > 1) continue;
+                Sym& s = declare(name);
+                s.dead = what;
+            }
+            return;
+        }
+        if (n->k == HxK::Return) {
+            out.line("do return end");
+            return;
+        }
+        if (n->k == HxK::Assign && n->s == "=") {
+            std::string name = assignedName(n->a);
+            Sym* s = findSym(name);
+            auto field = fields_.find(name);
+            if (s) s->dead = what;
+            else if (field != fields_.end() && creations_[name] <= 1 && (field->second.spr || isCreation(n->b))) field->second.dead = what;
+        }
+    }
+
     void fallback(const HxPtr& n, Out& out, const std::string& why) {
         fallbacks_++;
         std::string bring;
@@ -2552,6 +4540,14 @@ private:
             std::string expr = haxeFor(n->list[0], bring2);
             Sym& s = declare(n->names[0]);
             out.line("local " + s.lua + " = runHaxeCode(" + longString(expr) + (bring2.empty() ? "" : ", {" + bring2 + "}") + ")");
+        } else if (n->k == HxK::Assign && n->s == "=" && luaTarget(n->a)) {
+            std::string bring2;
+            std::string expr = haxeFor(n->b, bring2);
+            out.line(luaTarget(n->a)->lua + " = runHaxeCode(" + longString(expr) + (bring2.empty() ? "" : ", {" + bring2 + "}") + ")");
+        } else if (n->k == HxK::Return && n->a) {
+            std::string bring2;
+            std::string expr = haxeFor(n->a, bring2);
+            out.line("do return runHaxeCode(" + longString(expr) + (bring2.empty() ? "" : ", {" + bring2 + "}") + ") end");
         } else if (n->k == HxK::Var) {
             for (const std::string& name : n->names) {
                 Sym& s = declare(name);
@@ -2577,6 +4573,12 @@ private:
         std::vector<std::string> pre;
         auto* savedPre = pre_;
         pre_ = &pre;
+        size_t scopeDepth = scopes_.size();
+        int savedLoop = loopDepth_;
+        bool savedCreate = inCreate_;
+        bool savedCallback = inCallback_;
+        auto savedLabels = continueLabels_;
+        auto savedUsed = continueUsed_;
         size_t scopeSize = scopes_.empty() ? 0 : scopes_.back().size();
         std::map<std::string, Sym> savedScope = scopes_.empty() ? std::map<std::string, Sym>() : scopes_.back();
         try {
@@ -2584,10 +4586,33 @@ private:
             pre_ = savedPre;
             for (const std::string& l : pre) out.line(l);
             out.append(tmp);
+        } catch (const Dropped& d) {
+            pre_ = savedPre;
+            wantTag_.clear();
+            while (scopes_.size() > scopeDepth) scopes_.pop_back();
+            if (!scopes_.empty() && scopes_.back().size() != scopeSize) scopes_.back() = savedScope;
+            loopDepth_ = savedLoop;
+            inCreate_ = savedCreate;
+            inCallback_ = savedCallback;
+            continueLabels_ = savedLabels;
+            continueUsed_ = savedUsed;
+            dropped(n, out, d.what);
         } catch (const Unsupported& u) {
             pre_ = savedPre;
+            wantTag_.clear();
+            while (scopes_.size() > scopeDepth) scopes_.pop_back();
             if (!scopes_.empty() && scopes_.back().size() != scopeSize) scopes_.back() = savedScope;
-            fallback(n, out, u.why);
+            loopDepth_ = savedLoop;
+            inCreate_ = savedCreate;
+            inCallback_ = savedCallback;
+            continueLabels_ = savedLabels;
+            continueUsed_ = savedUsed;
+            try {
+                fallback(n, out, u.why);
+            } catch (const Dropped& d) {
+                fallbacks_--;
+                dropped(n, out, d.what);
+            }
         }
     }
 
@@ -2596,6 +4621,17 @@ private:
             Sym& s = declare(name);
             applyType(s, type, nullptr);
             if (typeIsSprite(type)) s.spr = true;
+            if (!missingClass(type).empty()) {
+                s.dead = missingClass(type);
+                return;
+            }
+            std::string zero = defaultOf(type);
+            out.line("local " + s.lua + (zero.empty() ? "" : " = " + zero));
+            return;
+        }
+        if (init->k == HxK::Null && looksSprite(name, type)) {
+            Sym& s = declare(name);
+            s.spr = true;
             out.line("local " + s.lua);
             return;
         }
@@ -2628,6 +4664,8 @@ private:
             if (v.k == VK::Obj) {
                 s.spr = true;
                 s.text = v.text;
+                s.hx = v.hx || heldCreation(init);
+                s.shader = v.shader;
                 std::string vt = tagExpr(v);
                 if (vt != lname) out.line(lname + " = " + vt);
             } else {
@@ -2636,20 +4674,49 @@ private:
             }
             return;
         }
+        if (init->k == HxK::Func) {
+            Sym& f = declare(name);
+            out.line("local " + f.lua);
+            out.line(f.lua + " = " + function(init->params, init->b, {}));
+            return;
+        }
+        if (init->k == HxK::This && codename_ && !script_.hasClass && !self()) {
+            declare(name).bound = std::make_shared<Val>(gameRoot());
+            return;
+        }
         Val v = ev(init);
+        if (!v.dead.empty()) {
+            noteDead(v.dead);
+            declare(name).dead = v.dead;
+            return;
+        }
+        if ((v.k == VK::Game && v.segs.empty()) || v.k == VK::Stage || (v.k == VK::Ns && v.cls != "song") || v.k == VK::Event ||
+            ((v.k == VK::Obj || v.k == VK::Game || v.k == VK::Cls) && looksSprite(name, type) && !(v.k == VK::Obj && v.segs.size() == 1))) {
+            declare(name).bound = std::make_shared<Val>(v);
+            return;
+        }
+        if (v.k == VK::Obj && v.segs.size() > 1 && isObjectPath(v)) {
+            declare(name).bound = std::make_shared<Val>(v);
+            return;
+        }
         Sym& s = declare(name);
         applyType(s, type, init);
         if (v.k == VK::Obj && v.segs.size() == 1) {
             s.spr = true;
+            s.hx = v.hx;
+            s.shader = v.shader;
             s.text = v.text;
             out.line("local " + s.lua + " = " + tagExpr(v));
             return;
         }
         if (v.k == VK::Lua && v.spr) s.spr = true;
+        if (v.k == VK::Lua && !v.str && !v.isNum && !v.arr && !v.map && v.tagKind.empty() && v.path.empty() && looksSprite(name, type)) s.spr = s.hx = true;
+        if (type.empty() && v.isNum) s.num = true;
         s.str = s.str || v.str;
         s.arr = s.arr || v.arr;
         s.map = s.map || v.map;
         s.sprArr = s.sprArr || v.sprArr;
+        if (s.elem.empty()) s.elem = v.elem;
         if (!v.tagKind.empty()) s.kind = v.tagKind;
         if (v.none) {
             out.line("local " + s.lua);
@@ -2658,10 +4725,18 @@ private:
         out.line("local " + s.lua + " = " + rd(v));
     }
 
+    static bool isObjectPath(const Val& v) {
+        static const std::set<std::string> objects = {".animation", ".curAnim", ".scale", ".scrollFactor", ".offset", ".origin", ".velocity", ".acceleration",
+            ".animation.curAnim", ".frames", ".members", ".colorTransform", ".anim"};
+        const Seg& last = v.segs.back();
+        return last.lit && objects.count(last.text) > 0;
+    }
+
     bool isTagged(const HxPtr& init) {
         if (init->k != HxK::Call || init->a->k != HxK::Field) return false;
         const HxPtr& callee = init->a;
-        if (callee->a->k == HxK::Ident && callee->a->s == "FlxTween") return true;
+        if (isLoadedSound(init)) return false;
+        if (callee->a->k == HxK::Ident && callee->a->s == "FlxTween") return callee->s != "cancelTweensOf" && callee->s != "completeTweensOf" && callee->s != "shake";
         if (callee->a->k == HxK::Ident && (callee->a->s == "FunkinSound" || callee->a->s == "FlxTimer")) return true;
         if (callee->a->k == HxK::Field && callee->a->s == "sound" && callee->s == "play") return true;
         return false;
@@ -2691,6 +4766,24 @@ private:
             }
             case HxK::Assign: {
                 const HxPtr& target = n->a;
+                if (n->b->k == HxK::Assign && pre_ && n->b->a->k != HxK::Index) {
+                    HxPtr inner = n->b;
+                    HxPtr source = inner->a;
+                    if (inner->s == "=" && (inner->b->k == HxK::Int || inner->b->k == HxK::Float || inner->b->k == HxK::Str || (inner->b->k == HxK::Ident && inner->b->s != "_")))
+                        source = inner->b;
+                    HxPtr outer = std::make_shared<HxNode>(*n);
+                    outer->b = source;
+                    emit(inner, out, false);
+                    std::vector<std::string> before = *pre_;
+                    pre_->clear();
+                    Out rest;
+                    rest.depth = out.depth;
+                    emit(outer, rest, false);
+                    for (const std::string& l : *pre_) out.line(l);
+                    out.append(rest);
+                    *pre_ = before;
+                    return;
+                }
                 std::string name;
                 if (target->k == HxK::Ident) name = target->s;
                 if (target->k == HxK::Field && target->a->k == HxK::This) name = target->s;
@@ -2702,7 +4795,7 @@ private:
                         wantTag_ = s.lua;
                     } else {
                         std::string tag;
-                        if (isCreation(n->b)) tag = fieldTarget && !varModeFields_.count(name) ? luaStr(name) : (fieldTarget ? luaStr(name) : uidTag(name + "_"));
+                        if (isCreation(n->b)) tag = fieldTarget && loopDepth_ == 0 ? luaStr(name) : uidTag(name + "_");
                         else {
                             counter_++;
                             std::string base = (n->b->k == HxK::New ? "hxTimer_" : "hxTag_") + uniq_ + "_" + std::to_string(counter_);
@@ -2715,11 +4808,25 @@ private:
                     wantTag_.clear();
                     if (v.k == VK::Obj) {
                         s.spr = true;
+                        s.hx = s.hx || v.hx;
+                        s.shader = s.shader || v.shader;
                         s.text = s.text || v.text;
                     } else if (!v.tagKind.empty()) {
                         s.kind = v.tagKind;
                     }
                     return;
+                }
+                if (n->s == "=" && (n->b->k == HxK::Func || isMethodRef(n->b)) && n->a->k == HxK::Field && !luaTarget(n->a)) {
+                    Val holder = n->a->a->k == HxK::This ? ident(n->a->s, n->line) : field(ev(n->a->a), n->a->s, n->line);
+                    if (!holder.dead.empty()) throw Dropped{holder.dead};
+                    if (holder.k == VK::Obj || holder.k == VK::Game || holder.k == VK::Cls) {
+                        std::vector<std::pair<std::string, std::string>> bring;
+                        std::set<std::string> imports;
+                        std::string left = haxeOf(holder, bring, imports);
+                        std::string right = haxeCallback(n->b, bring);
+                        out.line(haxeRun(left + " = " + right + ";", bring, imports));
+                        return;
+                    }
                 }
                 Val value = ev(n->b);
                 assignTo(n->a, n->s, value, out);
@@ -2734,6 +4841,31 @@ private:
                 break;
             case HxK::If: {
                 std::string cond = L(n->a);
+                if (cond == "true" || cond == "false") {
+                    HxPtr branch = cond == "true" ? n->b : n->c;
+                    if (!branch) return;
+                    if (branch->k == HxK::If) {
+                        emit(branch, out, last);
+                        return;
+                    }
+                    pushScope();
+                    Out inner;
+                    inner.depth = out.depth + 1;
+                    body(branch, inner);
+                    popScope();
+                    bool locals = false;
+                    for (const std::string& l : inner.lines) if (l.compare(static_cast<size_t>(inner.depth) * 2, 6, "local ") == 0) locals = true;
+                    if (inner.lines.empty()) return;
+                    if (locals || (!last && branchReturns(branch))) {
+                        out.line("do");
+                        out.append(inner);
+                        out.line("end");
+                    } else {
+                        for (const std::string& l : inner.lines) out.lines.push_back(l.size() >= 2 ? l.substr(2) : l);
+                    }
+                    return;
+                }
+                size_t start = out.lines.size();
                 out.open("if " + cond + " then");
                 pushScope();
                 body(n->b, out);
@@ -2767,6 +4899,7 @@ private:
                     popScope();
                 }
                 out.close();
+                if (out.lines.size() == start + 2 && pure(cond)) out.lines.resize(start);
                 return;
             }
             case HxK::While: {
@@ -2855,15 +4988,32 @@ private:
         }
         Val v = ev(n);
         if (v.none) return;
-        if (v.k == VK::Obj) return;
+        if (v.k == VK::Obj && v.segs.size() == 1) return;
+        if (!v.dead.empty()) throw Dropped{v.dead};
         if (!v.tagKind.empty() && !v.call) return;
+        if (v.k == VK::Lua && (v.lua == "false" || v.lua == "true" || v.lua == "nil")) return;
+        if (!v.guard.empty()) {
+            out.open("if " + v.guard + " ~= nil then");
+            out.line(v.bare);
+            out.close();
+            return;
+        }
         std::string code = rd(v);
         if (code.empty()) return;
-        if (v.call) {
+        if (v.call && code[0] != '(') {
             out.line(code);
             return;
         }
         out.line("local _ = " + code);
+    }
+
+    static bool branchReturns(const HxPtr& n) {
+        HxPtr tail = n;
+        while (tail && tail->k == HxK::Block) {
+            if (tail->list.empty()) return false;
+            tail = tail->list.back();
+        }
+        return tail && (tail->k == HxK::Return || tail->k == HxK::Break || tail->k == HxK::Continue);
     }
 
     void body(const HxPtr& n, Out& out) {
@@ -2915,9 +5065,45 @@ private:
             return;
         }
         if (n->names.size() == 2) {
-            std::string m = L(it);
+            Val pairs = ev(it);
+            if (!pairs.dead.empty()) throw Dropped{pairs.dead};
             std::string k = safe(n->names[0]);
             std::string v = safe(n->names[1]);
+            if (pairs.k == VK::Obj || pairs.k == VK::Game || pairs.k == VK::Cls) {
+                Val count = pairs;
+                count.segs.push_back({true, ".length"});
+                Val item = pairs;
+                item.segs.push_back({true, "["});
+                item.segs.push_back({false, k});
+                item.segs.push_back({true, "]"});
+                out.open("for " + k + " = 0, " + rd(count, P_ADD) + " - 1 do");
+                loopBody(n->b, out, [&] {
+                    Sym& index = declare(n->names[0]);
+                    index.lua = k;
+                    index.num = true;
+                    declare(n->names[1]).bound = std::make_shared<Val>(item);
+                });
+                out.close();
+                return;
+            }
+            std::string m = rd(pairs);
+            if (pairs.arr) {
+                counter_++;
+                std::string raw = "hx_i" + std::to_string(counter_);
+                out.open("for " + raw + ", " + v + " in ipairs(" + m + ") do");
+                loopBody(n->b, out, [&] {
+                    Sym& index = declare(n->names[0]);
+                    index.lua = "(" + raw + " - 1)";
+                    index.num = true;
+                    Sym& item = declare(n->names[1]);
+                    item.lua = v;
+                    item.spr = pairs.sprArr;
+                    item.str = pairs.elem == "str";
+                    item.num = pairs.elem == "num";
+                });
+                out.close();
+                return;
+            }
             out.open("for " + k + ", " + v + " in pairs(" + m + ") do");
             loopBody(n->b, out, [&] {
                 declare(n->names[0]).lua = k;
@@ -2935,6 +5121,27 @@ private:
             return;
         }
         Val coll = ev(it);
+        if (!coll.dead.empty()) throw Dropped{coll.dead};
+        if (coll.k == VK::Obj || coll.k == VK::Game || coll.k == VK::Cls) {
+            if (coll.k == VK::Obj && coll.segs.size() == 1 && !coll.hx && coll.segs[0].lit && usedTags_.count(coll.segs[0].text)) throw Unsupported{"a sprite can't be looped over"};
+            static const std::set<std::string> groups = {"notes", "strumLineNotes", "playerStrums", "opponentStrums", "grpNoteSplashes", "boyfriendGroup", "dadGroup",
+                "gfGroup", "luaDebugGroup", "comboGroup", "uiGroup", "noteGroup"};
+            Val list = coll;
+            const Seg& tail = list.segs.back();
+            if ((list.segs.size() == 1 && tail.lit && groups.count(tail.text)) || (coll.k == VK::Obj && coll.hx && coll.segs.size() == 1)) list.segs.push_back({true, ".members"});
+            Val count = list;
+            count.segs.push_back({true, ".length"});
+            counter_++;
+            std::string index = "hx_i" + std::to_string(counter_);
+            Val item = list;
+            item.segs.push_back({true, "["});
+            item.segs.push_back({false, index});
+            item.segs.push_back({true, "]"});
+            out.open("for " + index + " = 0, " + rd(count, P_ADD) + " - 1 do");
+            loopBody(n->b, out, [&] { declare(n->names[0]).bound = std::make_shared<Val>(item); });
+            out.close();
+            return;
+        }
         if (coll.k != VK::Lua) throw Unsupported{"only Lua tables can be looped over in Lua"};
         std::string var = safe(n->names[0]);
         if (coll.map) {
@@ -2942,50 +5149,42 @@ private:
         } else {
             out.open("for _, " + var + " in ipairs(" + rd(coll) + ") do");
         }
-        bool spr = coll.sprArr;
+        bool spr = coll.sprArr || (!coll.str && looksSprite(n->names[0], ""));
         loopBody(n->b, out, [&] {
             Sym& s = declare(n->names[0]);
             s.lua = var;
             s.spr = spr;
+            s.hx = spr && !coll.sprArr;
+            if (!coll.elem.empty()) {
+                s.spr = false;
+                if (coll.elem == "str") s.str = true;
+                else if (coll.elem == "num") s.num = true;
+                else s.kind = coll.elem;
+            }
         });
         out.close();
     }
 
     void switchStatement(const HxPtr& n, Out& out) {
-        for (const HxCase& c : n->cases) {
-            for (const HxPtr& v : c.values) {
-                if (v->k == HxK::Call || v->k == HxK::ArrayLit || v->k == HxK::ObjLit) throw Unsupported{"pattern matching has no Lua equivalent"};
-                if (v->k == HxK::Ident && v->s != "_" && !std::isupper(static_cast<unsigned char>(v->s[0])) && !findSym(v->s) && !fields_.count(v->s))
-                    throw Unsupported{"capture patterns have no Lua equivalent"};
-            }
-        }
         counter_++;
         std::string sw = "hx_sw" + std::to_string(counter_);
         out.line("local " + sw + " = " + L(n->a));
         bool first = true;
         const HxCase* fallbackCase = nullptr;
         for (const HxCase& c : n->cases) {
-            bool wildcard = c.isDefault;
-            for (const HxPtr& v : c.values) if (v->k == HxK::Ident && v->s == "_") wildcard = true;
-            if (wildcard && !c.guard) {
+            if (isWildcard(c)) {
                 fallbackCase = &c;
                 continue;
             }
-            std::string cond;
-            for (const HxPtr& v : c.values) {
-                if (v->k == HxK::Ident && v->s == "_") continue;
-                if (!cond.empty()) cond += " or ";
-                cond += sw + " == " + L(v, P_CMP + 1);
-            }
-            if (c.guard) cond = (cond.empty() ? "" : "(" + cond + ") and ") + L(c.guard, P_AND + 1);
-            if (cond.empty()) cond = "true";
+            std::string capture;
+            pushScope();
+            std::string cond = caseCondition(c, sw, capture);
             if (first) out.open("if " + cond + " then");
             else {
                 out.depth--;
                 out.open("elseif " + cond + " then");
             }
             first = false;
-            pushScope();
             block(c.body, out);
             popScope();
         }
@@ -3004,9 +5203,44 @@ private:
         if (!first) out.close();
     }
 
+    static const std::map<std::string, std::string>& hitFields() {
+        static const std::map<std::string, std::string> fields = {{"healthChange", "hitHealth"}, {"healthGain", "hitHealth"}, {"animSuffix", "animSuffix"},
+            {"animCancelled", "noAnimation"}, {"animationCancelled", "noAnimation"}};
+        return fields;
+    }
+
+    static std::string noteField(const std::string& path) {
+        static const std::set<std::string> fields = {"alpha", "visible", "angle", "antialiasing", "texture", "noAnimation", "noMissAnimation", "hitHealth", "missHealth",
+            "ignoreNote", "blockHit", "lowPriority", "earlyHitMult", "lateHitMult", "color", "x", "y", "scale.x", "scale.y", "offset.x", "offset.y", "offsetX",
+            "offsetY", "offsetAngle", "multAlpha", "multSpeed", "flipX", "flipY", "animSuffix", "gfNote", "hitCausesMiss", "wasGoodHit", "canBeHit", "tooLate",
+            "copyX", "copyY", "copyAngle", "copyAlpha", "width", "height"};
+        if (path.compare(0, 5, "note.") != 0) return "";
+        std::string field = path.substr(5);
+        if (field == "splash") return "noteSplashData.texture";
+        return fields.count(field) ? field : "";
+    }
+
+    bool changesHit(const HxMember& m) {
+        if (m.params.empty()) return false;
+        const std::string& param = m.params[0].name;
+        bool changes = false;
+        bool judged = false;
+        auto onEvent = [&](const HxPtr& n) { return n && n->k == HxK::Field && n->a && n->a->k == HxK::Ident && n->a->s == param; };
+        for (const HxPtr& root : m.body) walk(root, [&](const HxPtr& n) {
+            if (n->k == HxK::Assign && onEvent(n->a) && hitFields().count(n->a->s)) changes = true;
+            static const std::set<std::string> stops = {"cancel", "cancelEvent", "preventDefault", "cancelAnim", "preventAnim"};
+            if (n->k == HxK::Call && onEvent(n->a) && stops.count(n->a->s)) changes = true;
+            if (onEvent(n) && (n->s == "judgement" || n->s == "rating" || n->s == "accuracy")) judged = true;
+        });
+        return changes && !judged;
+    }
+
     std::vector<CbSpec> specsFor(const std::string& name, const HxMember& m) {
         static const std::vector<std::string> note = {"id", "direction", "noteType", "isSustainNote"};
         std::vector<CbSpec> out;
+        bool early = changesHit(m);
+        std::string goodHit = early ? "goodNoteHitPre" : "goodNoteHit";
+        std::string dadHit = early ? "opponentNoteHitPre" : "opponentNoteHit";
         auto add = [&](const std::string& psych, std::vector<std::string> params, const std::string& event, bool cancel = false, int must = -1,
                        bool prepend = false) {
             CbSpec s;
@@ -3023,6 +5257,7 @@ private:
             else if (name == "onUpdate") add("onUpdate", {"elapsed"}, "update");
             else if (name == "onBeatHit") add("onBeatHit", {}, "beat");
             else if (name == "onStepHit") add("onStepHit", {}, "beat");
+            else if (name == "onAdd" && kind_ == "character") add("onCreatePost", {}, "none");
             else if (name == "onCountdownStart") add("onStartCountdown", {}, "none", true);
             else if (name == "onCountdownStep") add("onCountdownTick", {"counter"}, "countdown");
             else if (name == "onCountdownEnd") add("onSongStart", {}, "none", false, -1, true);
@@ -3033,8 +5268,8 @@ private:
             else if (name == "onGameOver") add("onGameOver", {}, "none", true);
             else if (name == "onDestroy") add("onDestroy", {}, "none");
             else if (name == "onNoteHit") {
-                add("goodNoteHit", note, "note", false, 1);
-                add("opponentNoteHit", note, "note", false, 0);
+                add(goodHit, note, "note", early, 1);
+                add(dadHit, note, "note", early, 0);
             } else if (name == "onNoteMiss") add("noteMiss", note, "note", false, 1);
             else if (name == "onNoteIncoming") add("onSpawnNote", note, "note", false, -2);
             else if (name == "onNoteGhostMiss") add("noteMissPress", {"direction"}, "ghost");
@@ -3052,12 +5287,12 @@ private:
             else if (name == "onSongEnd") add("onEndSong", {}, "none", true);
             else if (name == "onStartCountdown") add("onStartCountdown", {}, "none", true);
             else if (name == "onCountdown") add("onCountdownTick", {"counter"}, "countdown");
-            else if (name == "onPlayerHit") add("goodNoteHit", note, "note", true, 1);
-            else if (name == "onDadHit") add("opponentNoteHit", note, "note", true, 0);
+            else if (name == "onPlayerHit") add(goodHit, note, "note", early, 1);
+            else if (name == "onDadHit") add(dadHit, note, "note", early, 0);
             else if (name == "onNoteHit") {
-                add("goodNoteHit", note, "note", true, 1);
-                add("opponentNoteHit", note, "note", true, 0);
-            } else if (name == "onPlayerMiss") add("noteMiss", note, "note", true, 1);
+                add(goodHit, note, "note", early, 1);
+                add(dadHit, note, "note", early, 0);
+            } else if (name == "onPlayerMiss") add("noteMiss", note, "note", false, 1);
             else if (name == "onNoteCreation" || name == "onPostNoteCreation") add("onSpawnNote", note, "note", false, -2);
             else if (name == "onEvent") add("onEvent", {"name", "value1", "value2", "strumTime"}, "event");
             else if (name == "onGamePause" || name == "onPause") add("onPause", {}, "none", true);
@@ -3074,13 +5309,14 @@ private:
     void setupEvent(const CbSpec& spec) {
         eventMap_.clear();
         eventKind_ = spec.event;
+        eventCall_ = spec.psych;
         mustPress_ = spec.mustPress;
         std::string must = spec.mustPress == 1 ? "true" : spec.mustPress == 0 ? "false" : "getPropertyFromGroup('notes', id, 'mustPress')";
         std::string strum = "getPropertyFromGroup('notes', id, 'strumTime')";
         if (spec.event == "update") eventMap_ = {{"elapsed", "elapsed"}};
         if (spec.event == "beat") eventMap_ = {{"beat", "curBeat"}, {"step", "curStep"}};
         if (spec.event == "countdown") eventMap_ = {{"step", "counter"}, {"swagCounter", "counter"}};
-        if (spec.event == "ghost") eventMap_ = {{"dir", "direction"}, {"direction", "direction"}};
+        if (spec.event == "ghost") eventMap_ = {{"dir", "direction"}, {"direction", "direction"}, {"healthChange", "-getProperty('pressMissDamage')"}};
         if (spec.event == "note") {
             eventMap_ = {{"note.noteData.getDirection()", "direction"}, {"note.direction", "direction"}, {"note.noteData.data", "direction"},
                 {"note.noteData", codename_ ? "direction" : "direction"}, {"direction", "direction"}, {"note.strumID", "direction"},
@@ -3107,6 +5343,12 @@ private:
             const HxMember& m = *mp;
             if (!m.isFunction) continue;
             if (m.name == "new" || m.name == "getTitle" || m.name == "getEventSchema") continue;
+            if (!codename_ && (m.name == "queryAssets" || m.name == "fetchAssetPaths")) continue;
+            if (self() && !codename_ && (m.name == "onAnimationFinished" || m.name == "onAnimationFrame") && !onlySuper(m) && !m.body.empty()) {
+                animations_.push_back(m.name);
+                helperMethod(m);
+                continue;
+            }
             std::vector<CbSpec> specs = specsFor(m.name, m);
             if (!specs.empty()) {
                 for (const CbSpec& spec : specs) {
@@ -3116,8 +5358,7 @@ private:
                 continue;
             }
             if (!codename_ && kVSliceCallbacks.count(m.name)) {
-                if (m.name == "fetchAssetPaths") issue(m.line, "fetchAssetPaths() has no Psych equivalent; Psych loads assets as they are used.");
-                else issue(m.line, "V-Slice callback " + m.name + " has no Psych equivalent and was dropped.");
+                if (m.name != "onSongRetry" && !onlySuper(m)) issue(m.line, "V-Slice callback " + m.name + " has no Psych equivalent and was dropped.");
                 continue;
             }
             helperMethod(m);
@@ -3131,7 +5372,8 @@ private:
         for (const std::string& name : fieldOrder_) {
             const HxMember* member = nullptr;
             for (const HxMember& m : script_.members) if (!m.isFunction && m.name == name) member = &m;
-            if (!member || !member->value) continue;
+            if (member && !member->value && fields_[name].dead.empty() && !defaultOf(member->type).empty()) fieldInit_[name] = defaultOf(member->type);
+            if (!member || !member->value || !fields_[name].dead.empty()) continue;
             if (isConstant(member->value)) {
                 std::vector<std::string> pre;
                 pre_ = &pre;
@@ -3140,6 +5382,7 @@ private:
                     pre_ = nullptr;
                     continue;
                 } catch (const Unsupported&) {
+                } catch (const Dropped&) {
                 }
                 pre_ = nullptr;
             }
@@ -3168,10 +5411,14 @@ private:
         inCreate_ = false;
         inCallback_ = false;
         popScope();
-        if (!init.lines.empty() || usesSelf_ || kind_ == "character") {
+        for (const std::string& name : animations_) {
+            std::string field = name == "onAnimationFinished" ? "finishCallback" : "callback";
+            init.line(haxeRun("LuaUtils.getObjectDirectly(hx_self).animation." + field + " = " + bridgedMethod(name) + ";", {{"hx_self", "hx_self"}}, {"psychlua.LuaUtils"}));
+        }
+        if (!init.lines.empty() || usesSelf_ || self()) {
             Callback& cb = callbackFor("onCreate", {});
             std::vector<std::string> lines;
-            if (kind_ == "character") {
+            if (self()) {
                 usesSelf_ = true;
                 lines.push_back("  hx_self = 'boyfriend'");
                 lines.push_back("  if getProperty('dad.curCharacter') == " + luaStr(targetId_) + " then");
@@ -3183,6 +5430,15 @@ private:
             for (const std::string& l : init.lines) lines.push_back(l);
             cb.bodies.insert(cb.bodies.begin(), lines);
         }
+    }
+
+    static bool onlySuper(const HxMember& m) {
+        for (const HxPtr& s : m.body) {
+            if (s->k == HxK::Call && s->a && s->a->k == HxK::Field && s->a->a->k == HxK::Super) continue;
+            if (s->k == HxK::Return && (!s->a || (s->a->k == HxK::Call && s->a->a->k == HxK::Field && s->a->a->a->k == HxK::Super))) continue;
+            return false;
+        }
+        return true;
     }
 
     bool isConstant(const HxPtr& n) {
@@ -3238,8 +5494,11 @@ private:
             o.line("if noteType ~= " + luaStr(opt_.noteType.empty() ? targetId_ : opt_.noteType) + " then return end");
         if (spec.event == "event" && !opt_.eventName.empty()) o.line("if name ~= " + luaStr(opt_.eventName) + " then return end");
         if (spec.event == "handle") o.line("if name ~= " + luaStr(targetId_) + " then return end");
+        layered_ = false;
         block(m.body, o);
         popScope();
+        if (layered_ && kind_ == "stage" && spec.psych == "onCreate" && (o.lines.empty() || o.lines.back().find("hx_refresh()") == std::string::npos))
+            o.line("hx_refresh()");
         std::vector<std::string> lines;
         if (cancelUsed_) lines.push_back("  local hx_stop = false");
         for (const std::string& l : o.lines) lines.push_back(l);
@@ -3270,6 +5529,7 @@ private:
 
     std::string helperSource(const std::string& name) {
         static const std::map<std::string, std::string> code = {
+            {"hx_add", "local function hx_add(a, b)\n  if type(a) == 'string' or type(b) == 'string' then return tostring(a) .. tostring(b) end\n  return a + b\nend"},
             {"hx_uid", "local hx_count = 0\nlocal function hx_uid()\n  hx_count = hx_count + 1\n  return hx_count\nend"},
             {"hx_int", "local function hx_int(x)\n  if x >= 0 then return math.floor(x) end\n  return math.ceil(x)\nend"},
             {"hx_indexOf", "local function hx_indexOf(a, x)\n  if type(a) == 'string' then\n    local i = string.find(a, x, 1, true)\n    return i and i - 1 or -1\n  end\n  for i = 1, #a do\n    if a[i] == x then return i - 1 end\n  end\n  return -1\nend"},
@@ -3295,7 +5555,7 @@ private:
             {"hx_filter", "local function hx_filter(a, f)\n  local out = {}\n  for i = 1, #a do\n    if f(a[i]) then out[#out + 1] = a[i] end\n  end\n  return out\nend"},
             {"hx_map", "local function hx_map(a, f)\n  local out = {}\n  for i = 1, #a do out[i] = f(a[i]) end\n  return out\nend"},
             {"hx_hex", "local function hx_hex(c)\n  if type(c) == 'string' then return (string.gsub(c, '^#', '')) end\n  return string.format('%06X', c % 16777216)\nend"},
-            {"hx_rgb", "local function hx_rgb(r, g, b, a)\n  return getColorFromHex(string.format('%02X%02X%02X', r, g, b))\nend"},
+            {"hx_rgb", "local function hx_rgb(r, g, b, a)\n  return getColorFromHex(string.format('%02X%02X%02X', math.floor(r), math.floor(g), math.floor(b)))\nend"},
             {"hx_coalesce", "local function hx_coalesce(a, b)\n  if a == nil then return b end\n  return a\nend"},
             {"hx_bound", "local function hx_bound(v, lo, hi)\n  if lo ~= nil and v < lo then v = lo end\n  if hi ~= nil and v > hi then v = hi end\n  return v\nend"},
             {"hx_roundDecimal", "local function hx_roundDecimal(v, p)\n  local m = 10 ^ p\n  return math.floor(v * m + 0.5) / m\nend"},
@@ -3303,9 +5563,47 @@ private:
             {"hx_keys", "local function hx_keys(t)\n  local out = {}\n  for k in pairs(t) do out[#out + 1] = k end\n  return out\nend"},
             {"hx_clear", "local function hx_clear(t)\n  for k in pairs(t) do t[k] = nil end\nend"},
             {"hx_set", "local function hx_set(t, k, v)\n  t[k] = v\nend"},
+            {"hx_exists", "local function hx_exists(tag)\n  return tag ~= nil and (luaSpriteExists(tag) or luaTextExists(tag) or getProperty(tag .. '.alive') ~= nil\n    or runHaxeCode('getVar(hx_tag) != null', {hx_tag = tag}) == true)\nend"},
+            {"hx_parseInt", "local function hx_parseInt(x)\n  if type(x) == 'number' then return hx_int(x) end\n  local text = string.match(tostring(x), '^%s*([-+]?0[xX]%x+)') or string.match(tostring(x), '^%s*([-+]?%d+)')\n  return tonumber(text)\nend"},
+            {"hx_fpsLerp", "local function hx_fpsLerp(a, b, ratio)\n  local t = ratio * 60 * getPropertyFromClass('flixel.FlxG', 'elapsed')\n  return a + (b - a) * math.max(0, math.min(1, t))\nend"},
+            {"hx_cameraLerp", "local function hx_cameraLerp(ratio)\n  return ratio * 60 * getPropertyFromClass('flixel.FlxG', 'elapsed')\nend"},
+            {"hx_coolLerp", "local function hx_coolLerp(a, b, ratio)\n  return a + (b - a) * ratio * 60 * getPropertyFromClass('flixel.FlxG', 'elapsed')\nend"},
+            {"hx_smoothLerpDecay", "local function hx_smoothLerpDecay(a, b, elapsed, halfLife)\n  return b + (a - b) * 2 ^ (-elapsed / halfLife)\nend"},
+            {"hx_smoothLerpPrecision", "local function hx_smoothLerpPrecision(a, b, elapsed, duration, precision)\n  return b + (a - b) * (precision or 0.01) ^ (elapsed / duration)\nend"},
+            {"hx_smoothLerp", "local function hx_smoothLerp(a, b, elapsed, duration, precision)\n  return b + (a - b) * (precision or 0.01) ^ (elapsed / duration)\nend"},
+            {"hx_cancelTween", "local function hx_cancelTween(tag)\n  if tag == nil then return end\n  cancelTween(tag)\n  callMethod(tag .. '.cancel', {''})\nend"},
+            {"hx_refresh", "local function hx_refresh()\n  local items = {}\n  for tag, z in pairs(hx_z) do\n    local order = getObjectOrder(tag)\n    if order ~= nil and order >= 0 then items[#items + 1] = {tag = tag, z = z, order = order} end\n  end\n  table.sort(items, function(a, b) return a.order < b.order end)\n  local slots, now, wanted = {}, {}, {}\n  for i, item in ipairs(items) do\n    slots[i] = item.order\n    now[i] = item\n    wanted[i] = item\n  end\n  table.sort(wanted, function(a, b)\n    if a.z ~= b.z then return a.z < b.z end\n    return a.order < b.order\n  end)\n  for i, item in ipairs(wanted) do\n    if now[i] ~= item then\n      local other = i\n      while now[other] ~= item do other = other + 1 end\n      local moved = now[i]\n      setObjectOrder(item.tag, slots[i])\n      setObjectOrder(moved.tag, slots[other])\n      now[i], now[other] = item, moved\n    end\n  end\nend"},
+            {"hx_cameraPoint", "local function hx_cameraPoint(tag)\n  local player = getProperty(tag .. '.isPlayer') == true\n  local x = getMidpointX(tag) + (player and -100 or 150)\n  local offset = getProperty(tag .. '.cameraPosition[0]') or 0\n  return {x = player and x - offset or x + offset, y = getMidpointY(tag) - 100 + (getProperty(tag .. '.cameraPosition[1]') or 0)}\nend"},
+            {"hx_characterType", "local function hx_characterType(tag)\n  if tag == 'boyfriend' then return 'BF' end\n  if tag == 'gf' then return 'GF' end\n  return tag == 'dad' and 'DAD' or 'OTHER'\nend"},
+            {"hx_variation", "local function hx_variation()\n  local name = string.lower(songName or '')\n  local difficulty = string.lower(difficultyName or '')\n  if string.find(name, 'pico', 1, true) then return 'pico' end\n  if difficulty == 'erect' or difficulty == 'nightmare' or string.find(name, 'erect', 1, true) then return 'erect' end\n  return 'default'\nend"},
+            {"hx_sing", "local function hx_sing(direction, miss, suffix)\n  local names = {[0] = 'LEFT', 'DOWN', 'UP', 'RIGHT'}\n  local name = 'sing' .. names[tonumber(direction) % 4]\n  if miss then name = name .. 'miss' end\n  if suffix ~= nil and suffix ~= '' then name = name .. '-' .. suffix end\n  return name\nend"},
+            {"hx_moveStrums", "local function hx_moveStrums(group, field, value)\n  for i = 0, getProperty(group .. '.length') - 1 do\n    setPropertyFromGroup(group, i, field, field == 'x' and value + i * 112 or value)\n  end\nend"},
             {"hx_mapRemove", "local function hx_mapRemove(t, k)\n  local had = t[k] ~= nil\n  t[k] = nil\n  return had\nend"}};
         auto it = code.find(name);
         return it == code.end() ? "" : it->second;
+    }
+
+    static std::string adjustColorSource() {
+        return "local hx_adjustColor = [[\n#pragma header\nuniform float hue;\nuniform float saturation;\nuniform float brightness;\nuniform float contrast;\n\n"
+            "vec3 spin(vec3 color, float angle) {\n  vec3 axis = vec3(0.57735027);\n  float c = cos(angle);\n"
+            "  return color * c + cross(axis, color) * sin(angle) + axis * dot(axis, color) * (1.0 - c);\n}\n\n"
+            "void main() {\n  vec4 pixel = flixel_texture2D(bitmap, openfl_TextureCoordv);\n  if (pixel.a > 0.0) {\n"
+            "    vec3 color = clamp(pixel.rgb / pixel.a + brightness / 255.0, 0.0, 1.0);\n    color = clamp(spin(color, radians(hue)), 0.0, 1.0);\n"
+            "    float amount = contrast / 100.0;\n    float gain = amount > 0.0 ? 1.0 + 10.0 * (exp(4.76 * amount) - 1.0) / 115.75 : 1.0 + amount;\n"
+            "    color = clamp((color - 0.5) * gain + 0.5, 0.0, 1.0);\n    float level = saturation / 100.0;\n"
+            "    color = mix(vec3(dot(color, vec3(0.3086, 0.6094, 0.082))), color, level > 0.0 ? 1.0 + 3.0 * level : 1.0 + level);\n"
+            "    pixel.rgb = clamp(color, 0.0, 1.0) * pixel.a;\n  }\n  gl_FragColor = pixel;\n}\n]]";
+    }
+
+    void reportDead() {
+        for (const auto& use : deadUses_) {
+            const std::string& what = use.first;
+            bool plain = what.compare(0, 6, "event.") == 0 || what.compare(0, 4, "the ") == 0 || (what.size() > 2 && what.compare(what.size() - 2, 2, "()") == 0);
+            std::string text = what + (plain ? " has no Psych equivalent" : " doesn't exist in Psych") + "; " + std::to_string(use.second) +
+                (use.second == 1 ? " statement that uses it was removed." : " statements that use it were removed.");
+            issues_.push_back({std::atoi(deadWhy_[what].c_str()), text});
+        }
+        std::stable_sort(issues_.begin(), issues_.end(), [](const Issue& a, const Issue& b) { return a.line < b.line; });
     }
 
     std::string assemble() {
@@ -3327,7 +5625,7 @@ private:
         }
         for (const std::string& name : fieldOrder_) {
             const Sym& s = fields_[name];
-            if (s.spr && s.lit) continue;
+            if ((s.spr && s.lit) || !s.dead.empty()) continue;
             auto init = fieldInit_.find(name);
             std::string line = (locals ? "local " : "") + s.lua;
             if (init != fieldInit_.end()) line += " = " + init->second;
@@ -3343,16 +5641,52 @@ private:
             push("local hx_timers = {}");
             anyField = true;
         }
-        std::vector<std::string> helperOrder = {"hx_uid", "hx_int", "hx_indexOf", "hx_lastIndexOf", "hx_contains", "hx_remove", "hx_split",
+        if (shaderTweens_) helpers_.insert("hx_cancelTween");
+        auto table = [&](bool used, const std::string& name) {
+            if (!used) return;
+            push("local " + name + " = {}");
+            anyField = true;
+        };
+        table(tweenUpdates_, "hx_tweenUpdates");
+        table(tweenStarts_, "hx_tweenStarts");
+        table(shaderTweens_, "hx_shaderTweens");
+        table(sounds_, "hx_sounds");
+        table(bridge_, "hx_calls");
+        if (helpers_.count("hx_refresh")) {
+            std::map<std::string, int> layers = opt_.layers;
+            if (layers.empty()) layers = {{"gfGroup", 100}, {"dadGroup", 200}, {"boyfriendGroup", 300}};
+            std::string text;
+            for (const auto& layer : layers) text += (text.empty() ? "" : ", ") + (isIdent(layer.first) && !kLuaKeywords.count(layer.first) ? layer.first : "[" + luaStr(layer.first) + "]") + " = " + std::to_string(layer.second);
+            push("local hx_z = {" + text + "}");
+            anyField = true;
+        }
+        if (adjust_) {
+            push(adjustColorSource());
+            anyField = true;
+        }
+        std::vector<std::string> helperOrder = {"hx_uid", "hx_add", "hx_int", "hx_indexOf", "hx_lastIndexOf", "hx_contains", "hx_remove", "hx_split",
             "hx_substr", "hx_substring", "hx_replace", "hx_trim", "hx_ltrim", "hx_rtrim", "hx_startsWith", "hx_endsWith", "hx_lpad", "hx_rpad",
             "hx_copy", "hx_concat", "hx_slice", "hx_splice", "hx_reverse", "hx_filter", "hx_map", "hx_hex", "hx_rgb", "hx_coalesce", "hx_bound",
-            "hx_roundDecimal", "hx_remap", "hx_keys", "hx_clear", "hx_set", "hx_mapRemove"};
+            "hx_roundDecimal", "hx_remap", "hx_keys", "hx_clear", "hx_set", "hx_mapRemove", "hx_exists", "hx_parseInt", "hx_fpsLerp", "hx_cameraLerp",
+            "hx_coolLerp", "hx_smoothLerpDecay", "hx_smoothLerpPrecision", "hx_smoothLerp", "hx_cancelTween", "hx_refresh", "hx_cameraPoint", "hx_characterType", "hx_variation", "hx_sing", "hx_moveStrums"};
         bool anyHelper = false;
         for (const std::string& h : helperOrder) {
             if (!helpers_.count(h)) continue;
             if (!anyHelper && anyField) out.emplace_back();
             if (anyHelper) out.emplace_back();
             push(helperSource(h));
+            anyHelper = true;
+        }
+        if (numTweens_) {
+            if (anyField || anyHelper) out.emplace_back();
+            push("local function hx_numTween(tag, from, to, time, options, apply)\n  makeLuaSprite(tag .. 'Value', '', from, 0)\n  hx_tweenUpdates[tag] = function()\n    if apply ~= nil then apply(getProperty(tag .. 'Value.x')) end\n  end\n  options.onUpdate = 'hxTweenUpdate_" + uniq_ + "'\n  startTween(tag, tag .. 'Value', {x = to}, time, options)\nend");
+            anyHelper = true;
+        }
+        if (shaderTweens_) {
+            out.emplace_back();
+            push("local function hx_shaderTween(tag, shader, values, time, options)\n  for name, to in pairs(values) do\n    local id = tag .. '_' .. name\n    local copy = {}\n    for key, value in pairs(options) do copy[key] = value end\n    hx_shaderTweens[id] = shader\n    hx_numTween(id, callMethod(shader .. '.getFloat', {name}) or 0, to, time, copy, function(value)\n      callMethod(shader .. '.setFloat', {name, value})\n    end)\n  end\n" +
+                 std::string(tweens_ ? "  if hx_tweens[tag] ~= nil then\n    hx_shaderTweens[tag] = shader\n    options.onComplete = 'hxTweenDone_" + uniq_ + "'\n    hx_numTween(tag, 0, 1, time, options)\n  end\n" : "") +
+                 "end\n\nlocal function hx_cancelShaderTweens(shader)\n  for id, owner in pairs(hx_shaderTweens) do\n    if owner == shader then\n      hx_cancelTween(id)\n      hx_shaderTweens[id] = nil\n    end\n  end\nend");
             anyHelper = true;
         }
         if (!methodText_.empty()) {
@@ -3370,6 +5704,10 @@ private:
                 out.emplace_back();
                 push(t);
             }
+        }
+        if (!registered_.empty()) {
+            out.emplace_back();
+            for (const std::string& name : registered_) push("hx_calls[" + luaStr(name) + "] = " + methods_[name]);
         }
         for (const std::string& name : order_) {
             const Callback& cb = callbacks_[name];
@@ -3397,6 +5735,21 @@ private:
                 push("function onTweenCompleted(tag)\n  hxTweenDone_" + uniq_ + "(tag)\nend");
             }
         }
+        auto hook = [&](bool used, const std::string& name, const std::string& list) {
+            if (!used) return;
+            if (!out.empty()) out.emplace_back();
+            push("function " + name + "_" + uniq_ + "(tag)\n  local f = " + list + "[tag] or " + list + "[string.gsub(tag, '^tween_', '')]\n  if f ~= nil then f() end\nend");
+        };
+        hook(tweenStarts_, "hxTweenStart", "hx_tweenStarts");
+        hook(tweenUpdates_, "hxTweenUpdate", "hx_tweenUpdates");
+        if (bridge_) {
+            if (!out.empty()) out.emplace_back();
+            push("function hxCall_" + uniq_ + "(id, ...)\n  local f = hx_calls[id]\n  if f ~= nil then return f(...) end\nend");
+        }
+        if (sounds_) {
+            if (!out.empty()) out.emplace_back();
+            push("function onSoundFinished(tag)\n  local f = hx_sounds[tag]\n  if f ~= nil then\n    hx_sounds[tag] = nil\n    f()\n  end\nend");
+        }
         if (timers_ && !callbacks_.count("onTimerCompleted")) {
             if (!out.empty()) out.emplace_back();
             push("function onTimerCompleted(tag, loops, loopsLeft)\n  local f = hx_timers[tag]\n  if f ~= nil then\n    if loopsLeft == 0 then hx_timers[tag] = nil end\n    f(tag, loops, loopsLeft)\n  end\nend");
@@ -3413,8 +5766,23 @@ private:
 }
 
 HaxeLuaResult convertHaxeToLua(const std::string& source, const HaxeLuaOptions& options) {
-    Translator translator(source, options);
-    return translator.run();
+    const std::string clean = preprocess(source);
+    Translator translator(clean, options);
+    try {
+        return translator.run();
+    } catch (const Unsupported& e) {
+        HaxeLuaResult result;
+        result.issues.push_back({0, "This script couldn't be converted to Lua: " + e.why + "."});
+        return result;
+    } catch (const Dropped& e) {
+        HaxeLuaResult result;
+        result.issues.push_back({0, "This script couldn't be converted to Lua: it depends on " + e.what + "."});
+        return result;
+    } catch (const std::exception& e) {
+        HaxeLuaResult result;
+        result.issues.push_back({0, std::string("This script couldn't be converted to Lua: ") + e.what()});
+        return result;
+    }
 }
 
 }

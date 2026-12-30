@@ -281,7 +281,7 @@ private:
             return t;
         }
         static const char* ops[] = {">>>=", "...", "<<=", ">>=", ">>>", "\?\?=", "==", "!=", "<=", ">=", "&&", "||", "++", "--", "+=", "-=", "*=",
-            "/=", "%=", "&=", "|=", "^=", "<<", "=>", "->", "?.", "??", nullptr};
+            "/=", "%=", "&=", "|=", "^=", "<<", ">>", "=>", "->", "?.", "??", nullptr};
         Tok t = make(TT::Op, start);
         for (const char** op = ops; *op; op++) {
             size_t n = std::char_traits<char>::length(*op);

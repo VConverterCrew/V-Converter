@@ -62,14 +62,14 @@ object HxcToPsych {
     fun convertFixed(fileName: String, source: String, stageLayers: (String) -> Map<String, Int>? = { null }): HxcResult {
         val check = ScriptDoctor.haxe(source, fileName)
         val fixed = check?.source ?: source
-        val result = toLua(convert(fileName, fixed, stageLayers), fixed, fileName)
+        val result = toLua(convert(fileName, fixed, stageLayers), fixed, fileName, stageLayers)
         return if (check == null || check.isClean) result else result.copy(notes = check.lines() + result.notes)
     }
 
-    fun toLua(result: HxcResult, source: String, fileName: String): HxcResult {
+    fun toLua(result: HxcResult, source: String, fileName: String, stageLayers: (String) -> Map<String, Int>? = { null }): HxcResult {
         if (result.kind == HxcKind.OTHER) return result
         val main = result.files.firstOrNull { it.path.endsWith(".hx") } ?: return result
-        val lua = HaxeToLua.convert(source, "vslice", fileName, result.targetId) ?: return result
+        val lua = HaxeToLua.convert(source, "vslice", fileName, result.targetId, layers = stageLayers(result.targetId).orEmpty()) ?: return result
         val files = result.files.map { if (it === main) PsychScriptFile(HaxeToLua.luaPath(it.path), lua.source) else it }
         val kept = result.notes.filter { it.startsWith("Modules run") || it.startsWith("Parent class") }
         return result.copy(files = files, notes = lua.notes() + kept)
